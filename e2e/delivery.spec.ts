@@ -1,0 +1,52 @@
+import { test, expect } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+test('生产离线启动，TXT 和普通备份跨上下文恢复', async ({ page: p, context, browser }) => {
+  await p.goto('/');
+  await p.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+  });
+  await context.setOffline(true);
+  await p.reload();
+  await p.click('#nav-study');
+  await p.getByText('会计学原理').click();
+  await p
+    .getByLabel('导入资料')
+    .setInputFiles({ name: '真实.txt', mimeType: 'text/plain', buffer: Buffer.from('offline-body') });
+  await p.getByText('阅读', { exact: true }).click();
+  await expect(p.locator('article')).toContainText('offline-body');
+  await p.getByText('关闭', { exact: true }).click();
+  await p.click('#nav-settings');
+  await p.getByText('连接 AI 模型').click();
+  await p.getByLabel(/API 基址/).fill('https://example.test/v1');
+  await p.getByLabel('模型名').fill('test');
+  await p.locator('input[type=password]').fill('fake-secret');
+  await p.getByText('保存配置', { exact: true }).click();
+  await expect(p.getByText(/本页已解锁/)).toBeVisible();
+  await p.getByText('备份与恢复').click();
+  const pending = p.waitForEvent('download');
+  await p.getByText('下载本地备份').click();
+  const path = await (await pending).path();
+  const bytes = await readFile(path);
+  expect(bytes.toString()).not.toMatch(/fake-secret|example.test/);
+  const other = await browser.newPage();
+  await other.goto(p.url());
+  await other.click('#nav-settings');
+  await other.getByText('备份与恢复').click();
+  const restore = other.getByLabel(/恢复 .study/);
+  await restore.setInputFiles({
+    name: 'bad.study',
+    mimeType: 'application/octet-stream',
+    buffer: bytes.subarray(0, 60),
+  });
+  await expect(other.getByText(/未更改本机数据/)).toBeVisible();
+  other.once('dialog', (d) => d.accept());
+  await Promise.all([
+    other.waitForEvent('load'),
+    restore.setInputFiles({ name: 'good.study', mimeType: 'application/octet-stream', buffer: bytes }),
+  ]);
+  await other.click('#nav-study');
+  await other.getByText('会计学原理').click();
+  await other.getByText('阅读', { exact: true }).click();
+  await expect(other.locator('article')).toContainText('offline-body');
+  await other.close();
+});

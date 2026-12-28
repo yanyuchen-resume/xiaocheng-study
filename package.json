@@ -1,1 +1,28 @@
-{"name":"xiaocheng-study","private":true,"type":"module","scripts":{"dev":"vite","build":"vue-tsc --noEmit && vite build","test":"vitest run tests","e2e":"playwright test"},"devDependencies":{"@playwright/test":"^1.66.1","@types/node":"^26.6.12","@vitejs/plugin-vue":"^6.1.2","prettier":"^3.10.3","typescript":"^5.9.3","vite":"^7.3.8","vitest":"^4.1.12","vue-tsc":"^3.4.5"},"dependencies":{"fflate":"^0.8.4","idb":"^8.0.4","pdfjs-dist":"^6.5.438","vue":"^3.5.48","zod":"^4.6.7"}}
+{
+  "name": "xiaocheng-study",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vue-tsc --noEmit && vite build && node build-sw.mjs",
+    "test": "vitest run tests",
+    "e2e": "playwright test",
+    "preview": "vite preview --host 127.0.0.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "@vitejs/plugin-vue": "^6.1.2",
+    "prettier": "^3.10.3",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8",
+    "vitest": "^4.1.12",
+    "vue-tsc": "^3.4.5"
+  },
+  "dependencies": {
+    "idb": "^8.0.4",
+    "pdfjs-dist": "^6.5.438",
+    "vue": "^3.5.48",
+    "zod": "^4.6.7"
+  }
+}
