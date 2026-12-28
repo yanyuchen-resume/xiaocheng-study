@@ -22,12 +22,17 @@
       --radius-xl: 28px;
       --radius-pill: 9999px;
 
-      /* Motion */
+      /* Motion — Material 3 (Expressive) */
       --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+      --ease-standard-decelerate: cubic-bezier(0, 0, 0, 1);
+      --ease-standard-accelerate: cubic-bezier(0.3, 0, 1, 1);
       --ease-emphasized: cubic-bezier(0.2, 0, 0, 1);
-      --dur-fast: 160ms;
-      --dur-med: 240ms;
-      --dur-slow: 320ms;
+      --ease-emphasized-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1);
+      --ease-emphasized-accelerate: cubic-bezier(0.3, 0, 0.8, 0.15);
+      --dur-short: 150ms;   /* short3 */
+      --dur-fast: 150ms;
+      --dur-med: 300ms;     /* medium2 */
+      --dur-slow: 400ms;    /* medium4 */
 
       /* Layout & Safe Areas */
       --nav-height: 64px;
@@ -282,7 +287,7 @@
     /* Tab Views */
     .tab-view {
       display: none;
-      animation: fadeUp var(--dur-med) var(--ease-standard);
+      animation: fadeThrough 300ms var(--ease-emphasized-decelerate);
     }
     .tab-view.active {
       display: block;
@@ -291,6 +296,10 @@
     @keyframes fadeUp {
       from { opacity: 0; transform: translateY(8px); }
       to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeThrough {
+      from { opacity: 0; transform: scale(0.92); }
+      to { opacity: 1; transform: none; }
     }
 
     /* ==========================================================================
@@ -583,7 +592,7 @@
       color: var(--text-secondary);
       font-size: 11px;
       font-weight: 500;
-      transition: background-color var(--dur-fast) var(--ease-standard), color var(--dur-fast) var(--ease-standard), transform var(--dur-fast);
+      transition: background-color var(--dur-med) var(--ease-emphasized), color var(--dur-med) var(--ease-emphasized), transform var(--dur-fast) var(--ease-standard);
     }
     .nav-item:active { transform: scale(0.94); }
     .nav-item.active {
@@ -1797,7 +1806,7 @@
       display: flex;
       flex-direction: column;
       overflow: hidden;
-      animation: sheetUp var(--dur-med) var(--ease-standard);
+      animation: sheetUp var(--dur-slow) var(--ease-emphasized-decelerate);
     }
     @media (min-width: 680px) {
       .sheet-panel {
@@ -2211,30 +2220,20 @@
         stroke 300ms var(--ease-standard) !important;
     }
 
-    @keyframes riseIn {
-      from { opacity: 0; transform: translateY(6px); }
-      to { opacity: 1; transform: none; }
+    /* ===== M3 ripple ===== */
+    .ripple-host { position: relative; overflow: hidden; }
+    .ripple {
+      position: absolute;
+      border-radius: 50%;
+      background: currentColor;
+      opacity: 0.12;
+      transform: scale(0);
+      pointer-events: none;
+      animation: rippleOut 420ms var(--ease-standard) forwards;
     }
-    .tab-view.active .subject-card,
-    .tab-view.active .today-class-item,
-    .tab-view.active .settings-card {
-      animation: riseIn var(--dur-med) var(--ease-standard) backwards;
+    @keyframes rippleOut {
+      to { transform: scale(1); opacity: 0; }
     }
-    .tab-view.active .subject-card:nth-child(2),
-    .tab-view.active .today-class-item:nth-child(2),
-    .tab-view.active .settings-card:nth-child(2) { animation-delay: 40ms; }
-    .tab-view.active .subject-card:nth-child(3),
-    .tab-view.active .today-class-item:nth-child(3),
-    .tab-view.active .settings-card:nth-child(3) { animation-delay: 80ms; }
-    .tab-view.active .subject-card:nth-child(4),
-    .tab-view.active .today-class-item:nth-child(4),
-    .tab-view.active .settings-card:nth-child(4) { animation-delay: 120ms; }
-    .tab-view.active .subject-card:nth-child(5),
-    .tab-view.active .today-class-item:nth-child(5),
-    .tab-view.active .settings-card:nth-child(5) { animation-delay: 160ms; }
-    .tab-view.active .subject-card:nth-child(6),
-    .tab-view.active .today-class-item:nth-child(6),
-    .tab-view.active .settings-card:nth-child(6) { animation-delay: 200ms; }
 
     /* Reduced Motion */
     @media (prefers-reduced-motion: reduce) {
