@@ -2,29 +2,30 @@
 > e2e
 > playwright test --timeout 15000
 
-[WebServer] (node:27813) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (node:31612) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
 [WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
-[WebServer] (node:27835) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (node:31629) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
 [WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
 
-Running 15 tests using 1 worker
+Running 16 tests using 1 worker
 
-(node:27863) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(node:31656) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
 (Use `node --trace-warnings ...` to show where the warning was created)
-  ✓   1 e2e/delivery.spec.ts:3:1 › 生产离线启动，TXT 和普通备份跨上下文恢复 (2.8s)
-  ✓   2 e2e/delivery.spec.ts:53:1 › Chromium 安装条件和静态缓存 (263ms)
+  ✓   1 e2e/delivery.spec.ts:3:1 › 生产离线启动，TXT 和普通备份跨上下文恢复 (3.1s)
+  ✓   2 e2e/delivery.spec.ts:53:1 › Chromium 安装条件和静态缓存 (336ms)
   ✓   3 e2e/delivery.spec.ts:70:1 › 仅清理测试上下文，确认词错误保留原件 (1.3s)
-  ✓   4 e2e/library.spec.ts:2:1 › Markdown 持久化、跨章、笔记、不执行标签 (1.8s)
-  ✓   5 e2e/library.spec.ts:27:1 › 真实文本 PDF 及空白 PDF (1.5s)
-  ✓   6 e2e/schedule.spec.ts:2:1 › 导入预览、重载和重复迁移 (1.5s)
-  ✓   7 e2e/schedule.spec.ts:22:1 › 确认学习计划并从历史恢复 (2.0s)
-  ✓   8 e2e/teach.spec.ts:2:1 › 独立考试重载保持、不显示答案、提交后证据 (1.1s)
-  ✓   9 e2e/teach.spec.ts:21:1 › 兼容接口协议夹具与最小上下文 (1.2s)
-  ✓  10 e2e/teach.spec.ts:46:1 › 独立考试隔离已打开的另一窗口，停止后不得续题 (1.1s)
-  ✓  11 e2e/teach.spec.ts:81:1 › 教材按次授权，练习冻结评分且不作独立证据 (2.4s)
-  ✓  12 e2e/ui.spec.ts:2:1 › 学科和主题跨刷新 (495ms)
-  ✓  13 e2e/ui.spec.ts:19:3 › 四页视觉 390 (529ms)
-  ✓  14 e2e/ui.spec.ts:19:3 › 四页视觉 1280 (642ms)
-  ✓  15 e2e/ui.spec.ts:28:1 › 窄屏导航、系统外观与横向溢出 (497ms)
+  ✓   4 e2e/icons.spec.ts:3:1 › 图标离线可用，品牌色、裁切安全区与单色透明层正确 (372ms)
+  ✓   5 e2e/library.spec.ts:2:1 › Markdown 持久化、跨章、笔记、不执行标签 (1.4s)
+  ✓   6 e2e/library.spec.ts:27:1 › 真实文本 PDF 及空白 PDF (1.2s)
+  ✓   7 e2e/schedule.spec.ts:2:1 › 导入预览、重载和重复迁移 (1.4s)
+  ✓   8 e2e/schedule.spec.ts:22:1 › 确认学习计划并从历史恢复 (1.8s)
+  ✓   9 e2e/teach.spec.ts:2:1 › 独立考试重载保持、不显示答案、提交后证据 (1.2s)
+  ✓  10 e2e/teach.spec.ts:21:1 › 兼容接口协议夹具与最小上下文 (1.3s)
+  ✓  11 e2e/teach.spec.ts:46:1 › 独立考试隔离已打开的另一窗口，停止后不得续题 (1.1s)
+  ✓  12 e2e/teach.spec.ts:81:1 › 教材按次授权，练习冻结评分且不作独立证据 (2.1s)
+  ✓  13 e2e/ui.spec.ts:2:1 › 学科和主题跨刷新 (570ms)
+  ✓  14 e2e/ui.spec.ts:19:3 › 四页视觉 390 (708ms)
+  ✓  15 e2e/ui.spec.ts:19:3 › 四页视觉 1280 (757ms)
+  ✓  16 e2e/ui.spec.ts:28:1 › 窄屏导航、系统外观与横向溢出 (561ms)
 
-  15 passed (22.1s)
+  16 passed (22.4s)

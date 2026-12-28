@@ -2,6 +2,11 @@
        1. DESIGN TOKENS — Material 3 Expressive + 低饱和度色调分层
        ========================================================================== */
     :root {
+      --brand-paper: #f0f3ee;
+      --brand-ink: #223328;
+      --brand-sage: #9bb3a1;
+      --brand-clay: #c97e61;
+
       /* Typography */
       --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Segoe UI", Roboto, sans-serif;
       --font-serif: "Songti SC", "Noto Serif CJK SC", "Source Han Serif SC", "STSong", Georgia, serif;

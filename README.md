@@ -46,3 +46,7 @@ npm run e2e
 可通过环境变量 CHROMIUM 指定 Chromium 可执行文件。视觉断言依赖字体和浏览器版本，参见 docs/evidence。请先审查截图差异，确属功能变化再定向更新预期图片。不要用真实教材或 API Key 写测试。构建由 Vite 输出静态资源，再用 build-sw.mjs 注入带版本的离线清单。开发模式不注册离线缓存。
 
 详见 [架构与审计](docs/architecture.md)、[数据和安全](docs/data.md)、[开发进度](PROJECT_STATUS.md)。二版原型关于页标注 MIT，但原版、Skill 及素材授权范围尚待确认，尚未为合并项目选择许可证或对外发布。依赖按各自许可证使用。
+
+## 图标更新
+
+public/icon.svg 是用户提供的浅雾纸白版矢量原稿。执行 `npm run icons` 可用 Playwright 的 Chromium 从原稿直接导出各尺寸 PNG，随后运行 `npm run build` 更新离线清单。彩色图底色铺满，普通和可裁切图标共用 192 与 512 像素版本。透明单色资源供支持该用途的启动器选用，不保证所有 Android 环境采用。四个品牌色变量位于 src/design.css 的 :root 中。

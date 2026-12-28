@@ -8,6 +8,6 @@
 
  Test Files  4 passed (4)
       Tests  21 passed (21)
-   Start at  23:24:25
-   Duration  740ms (transform 422ms, setup 0ms, import 1.28s, tests 127ms, environment 6ms)
+   Start at  23:27:45
+   Duration  574ms (transform 325ms, setup 0ms, import 919ms, tests 121ms, environment 1ms)
 

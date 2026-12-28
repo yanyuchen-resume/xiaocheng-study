@@ -1,1 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="126" fill="#24372b"/><path d="M256 158Q164 93 74 132V378Q164 339 256 404Q348 339 438 378V132Q348 93 256 158" fill="#a5cfaf"/><path d="M256 161V401" stroke="#24372b" stroke-width="18"/><circle cx="343" cy="220" r="39" fill="#24372b"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="小城 Study 应用图标（浅雾纸白版）">
+  <!-- Full-bleed soft paper-mist background (Android adaptive icon & PWA safe) -->
+  <rect width="512" height="512" fill="#f0f3ee" />
+
+  <!-- Asymmetric Material 3 timetable & focus composition (centered at 256,256) -->
+  <g transform="translate(2, 0)">
+    <!-- Left column: 2-period lecture block + quiet tonal slot -->
+    <rect x="140" y="140" width="104" height="132" rx="30" fill="#223328" />
+    <rect x="140" y="288" width="104" height="84" rx="30" fill="#9bb3a1" />
+
+    <!-- Right column: highlighted focus pebble + study block -->
+    <circle cx="316" cy="192" r="52" fill="#c97e61" />
+    <rect x="264" y="260" width="104" height="112" rx="30" fill="#223328" />
+  </g>
+</svg>

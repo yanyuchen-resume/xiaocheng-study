@@ -19,9 +19,9 @@ in "node_modules/zod/v4/core/util.js" contains an annotation that Rollup cannot 
 ✓ 136 modules transformed.
 rendering chunks...
 computing gzip size...
-dist/index.html                              0.89 kB │ gzip:   0.55 kB
+dist/index.html                              1.18 kB │ gzip:   0.64 kB
 dist/assets/pdf.worker.min-CIqJB0yW.mjs  1,271.92 kB
-dist/assets/index-B4o96E_P.css              40.64 kB │ gzip:   8.37 kB
-dist/assets/index-PuYDvAxt.js              256.41 kB │ gzip:  88.10 kB
+dist/assets/index-Di0Axm4A.css              40.72 kB │ gzip:   8.41 kB
+dist/assets/index-qQGRTVBI.js              256.41 kB │ gzip:  88.10 kB
 dist/assets/pdf-CSBJaSV9.js                450.84 kB │ gzip: 135.42 kB
-✓ built in 2.09s
+✓ built in 2.46s
