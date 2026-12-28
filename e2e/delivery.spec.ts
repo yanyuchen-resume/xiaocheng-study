@@ -50,3 +50,20 @@ test('生产离线启动，TXT 和普通备份跨上下文恢复', async ({ page
   await expect(other.locator('article')).toContainText('offline-body');
   await other.close();
 });
+test('Chromium 安装条件和静态缓存', async ({ page: p, context }) => {
+  await p.goto('/');
+  await p.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+  });
+  const cdp = await context.newCDPSession(p);
+  await cdp.send('Page.enable');
+  const report = await cdp.send('Page.getInstallabilityErrors');
+  expect(report.installabilityErrors).toEqual([]);
+  const files = await p.evaluate(async () => {
+    const names = await caches.keys();
+    const c = await caches.open(names[0]);
+    return (await c.keys()).map((r) => r.url);
+  });
+  expect(files.some((x) => x.endsWith('.mjs') && x.includes('pdf.worker'))).toBe(true);
+  expect(files.some((x) => x.includes('completions'))).toBe(false);
+});

@@ -2,25 +2,28 @@
 > e2e
 > playwright test --timeout 15000
 
-[WebServer] (node:20697) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (node:25759) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
 [WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
-[WebServer] (node:20717) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (node:25777) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
 [WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
 
-Running 11 tests using 1 worker
+Running 14 tests using 1 worker
 
-(node:20757) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(node:25813) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
 (Use `node --trace-warnings ...` to show where the warning was created)
-  ✓   1 e2e/delivery.spec.ts:3:1 › 生产离线启动，TXT 和普通备份跨上下文恢复 (3.7s)
-  ✓   2 e2e/library.spec.ts:2:1 › Markdown 持久化、跨章、笔记、不执行标签 (1.7s)
-  ✓   3 e2e/library.spec.ts:27:1 › 真实文本 PDF 及空白 PDF (1.8s)
-  ✓   4 e2e/schedule.spec.ts:2:1 › 导入预览、重载和重复迁移 (1.7s)
-  ✓   5 e2e/schedule.spec.ts:22:1 › 确认学习计划并从历史恢复 (1.9s)
-  ✓   6 e2e/teach.spec.ts:2:1 › 独立考试重载保持、不显示答案、提交后证据 (1.3s)
-  ✓   7 e2e/teach.spec.ts:21:1 › 兼容接口协议夹具与最小上下文 (1.8s)
-  ✓   8 e2e/ui.spec.ts:2:1 › 学科和主题跨刷新 (1.5s)
-  ✓   9 e2e/ui.spec.ts:19:3 › 四页视觉 390 (1.4s)
-  ✓  10 e2e/ui.spec.ts:19:3 › 四页视觉 1280 (816ms)
-  ✓  11 e2e/ui.spec.ts:28:1 › 窄屏导航、系统外观与横向溢出 (772ms)
+  ✓   1 e2e/delivery.spec.ts:3:1 › 生产离线启动，TXT 和普通备份跨上下文恢复 (2.8s)
+  ✓   2 e2e/delivery.spec.ts:53:1 › Chromium 安装条件和静态缓存 (244ms)
+  ✓   3 e2e/library.spec.ts:2:1 › Markdown 持久化、跨章、笔记、不执行标签 (1.5s)
+  ✓   4 e2e/library.spec.ts:27:1 › 真实文本 PDF 及空白 PDF (1.2s)
+  ✓   5 e2e/schedule.spec.ts:2:1 › 导入预览、重载和重复迁移 (1.4s)
+  ✓   6 e2e/schedule.spec.ts:22:1 › 确认学习计划并从历史恢复 (1.7s)
+  ✓   7 e2e/teach.spec.ts:2:1 › 独立考试重载保持、不显示答案、提交后证据 (985ms)
+  ✓   8 e2e/teach.spec.ts:21:1 › 兼容接口协议夹具与最小上下文 (1.5s)
+  ✓   9 e2e/teach.spec.ts:46:1 › 独立考试隔离已打开的另一窗口，停止后不得续题 (1.3s)
+  ✓  10 e2e/teach.spec.ts:81:1 › 教材按次授权，练习冻结评分且不作独立证据 (2.1s)
+  ✓  11 e2e/ui.spec.ts:2:1 › 学科和主题跨刷新 (504ms)
+  ✓  12 e2e/ui.spec.ts:19:3 › 四页视觉 390 (638ms)
+  ✓  13 e2e/ui.spec.ts:19:3 › 四页视觉 1280 (641ms)
+  ✓  14 e2e/ui.spec.ts:28:1 › 窄屏导航、系统外观与横向溢出 (555ms)
 
-  11 passed (21.9s)
+  14 passed (19.9s)

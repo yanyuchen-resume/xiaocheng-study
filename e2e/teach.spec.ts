@@ -78,3 +78,62 @@ test('独立考试隔离已打开的另一窗口，停止后不得续题', async
   await expect(p.getByText('明确恢复学习')).toBeVisible();
   await expect(p.getByText('独立测试', { exact: true })).toHaveCount(0);
 });
+test('教材按次授权，练习冻结评分且不作独立证据', async ({ page: p }) => {
+  let calls = 0;
+  await p.route('https://example.test/**', async (r) => {
+    calls++;
+    const payload = r.request().postDataJSON();
+    expect(payload.messages[0].content).not.toContain('教材测试片段');
+    expect(payload.messages[1].content).toContain('教材测试片段');
+    expect(payload.messages[1].content).not.toContain('不发送的下一段');
+    await r.fulfill({
+      json: {
+        usage: { total_tokens: 25 },
+        choices: [
+          {
+            message: {
+              content: JSON.stringify({ question: '该笔交易影响哪类账户？', rubric: '标准核验标记' }),
+            },
+          },
+        ],
+      },
+    });
+  });
+  await p.goto('/');
+  await p.click('#nav-settings');
+  await p.getByText('连接 AI 模型').click();
+  await p.getByLabel(/API 基址/).fill('https://example.test/v1');
+  await p.getByLabel('模型名').fill('test');
+  await p.getByText('保存配置', { exact: true }).click();
+  await expect(p.getByText(/已保存配置/)).toBeVisible();
+  await p.click('#nav-study');
+  await p.getByText('会计学原理').click();
+  await p
+    .getByLabel('导入资料')
+    .setInputFiles({
+      name: '笔记.md',
+      mimeType: 'text/plain',
+      buffer: Buffer.from('# 业务\n教材测试片段\n# 其他\n不发送的下一段'),
+    });
+  await p.getByText('阅读', { exact: true }).click();
+  await p.getByText('引用至提问').click();
+  await p.getByLabel('依据或调整理由').fill('通用原理');
+  await p.getByText('确认范围', { exact: true }).click();
+  const practice = p.getByText('按提问生成一道练习');
+  await p.getByLabel('提问', { exact: true }).fill('账户分类');
+  await expect(practice).toBeDisabled();
+  expect(calls).toBe(0);
+  await p.getByLabel(/同意本次/).check();
+  await practice.click();
+  await expect(p.getByLabel('练习作答')).toBeVisible();
+  expect(calls).toBe(1);
+  await expect(p.getByText(/标准核验标记/)).toHaveCount(0);
+  await p.reload();
+  await p.locator('.resume-card').click();
+  await expect(p.getByText(/标准核验标记/)).toHaveCount(0);
+  await p.getByLabel('练习作答').fill('我的原答');
+  await p.getByText('提交并核对').click();
+  await expect(p.locator('article').filter({ hasText: '模型反馈' })).toContainText('标准核验标记');
+  await expect(p.getByText(/暂定 · 未知 · unknown/)).toBeVisible();
+  expect(calls).toBe(1);
+});

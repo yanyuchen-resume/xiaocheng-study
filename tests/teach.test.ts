@@ -110,3 +110,21 @@ test('数值答对不能替代机制与边界复核，撤回后重算', () => {
   p.history[2].reasoning = '';
   expect(level(p, node)).toBe('L3');
 });
+test('取消、服务端错误与密钥回显均不返回原文', async () => {
+  const { unlock } = await import('../src/gateway');
+  unlock(config.base, 'test-sentinel');
+  const cancelled = new AbortController();
+  cancelled.abort();
+  vi.stubGlobal('fetch', async () => {
+    throw Error('test-sentinel');
+  });
+  await expect(chat(config, [], cancelled.signal, () => {})).rejects.toThrow('已取消');
+  vi.stubGlobal('fetch', async () => new Response('test-sentinel', { status: 401 }));
+  await expect(chat(config, [], new AbortController().signal, () => {})).rejects.toThrow('HTTP 401');
+  vi.stubGlobal('fetch', async () =>
+    Response.json({ choices: [{ message: { content: 'test-sentinel' } }] }),
+  );
+  const display = vi.fn();
+  await expect(chat(config, [], new AbortController().signal, display)).rejects.toThrow('响应异常');
+  expect(display).not.toHaveBeenCalled();
+});

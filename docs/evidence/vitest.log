@@ -7,7 +7,7 @@
 
 
  Test Files  4 passed (4)
-      Tests  14 passed (14)
-   Start at  23:16:59
-   Duration  876ms (transform 494ms, setup 0ms, import 1.58s, tests 138ms, environment 6ms)
+      Tests  19 passed (19)
+   Start at  23:22:22
+   Duration  494ms (transform 286ms, setup 0ms, import 754ms, tests 62ms, environment 1ms)
 

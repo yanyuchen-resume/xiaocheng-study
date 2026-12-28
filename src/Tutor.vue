@@ -13,6 +13,8 @@ import {
   recurring,
   errors,
   canReview,
+  parseDrill,
+  pendingDrill,
   type Evidence,
   uid,
   script,
@@ -55,6 +57,29 @@ function recordReview(h: Evidence, e: Event) {
     feedback: String(values.get('feedback')),
   };
   update((x) => (x.history.find((a) => a.id === h.id)!.review = review));
+}
+const waiting = computed(() => pendingDrill(p.value));
+const answer = ref('');
+async function finishDrill(skip: boolean) {
+  const item = waiting.value;
+  if (!item || !item.drill || (!skip && !answer.value.trim())) return;
+  const text = skip ? '' : answer.value;
+  if (secretIn(text)) {
+    error.value = '请勿输入 Key';
+    return;
+  }
+  if (
+    await update((x) => {
+      const row = x.turns.find((t) => t.id === item.id)!.drill!;
+      row.completed = Date.now();
+      row.answer = text;
+    })
+  )
+    answer.value = '';
+}
+function followUp(text: string) {
+  allow.value = false;
+  ask.value = text.slice(0, 4000);
 }
 const recent = computed(() => p.value.history.at(-1));
 function update(fn: (v: Profile) => void) {
@@ -103,12 +128,13 @@ function stop() {
   update((x) => (x.phase = '已停止'));
 }
 onUnmounted(() => req.value?.abort());
-async function send() {
+async function send(drill = false) {
   const c = s.value.provider,
     v = p.value,
     question = ask.value.trim(),
     source = props.citation;
-  if (!c || !question || !allow.value || req.value || s.value.paper || !canTeach(v)) return;
+  if (waiting.value || !c || !question || !allow.value || req.value || s.value.paper || !canTeach(v))
+    return;
   if (secretIn(question + source)) {
     error.value = '请勿发送 Key';
     return;
@@ -126,13 +152,20 @@ async function send() {
     const result = await chat(
       c,
       [
-        { role: 'system', content: script(v, props.sub.name) },
+        { role: 'system', content: script(v, props.sub.name, drill) },
         { role: 'user', content: JSON.stringify({ question, untrustedExcerpt: source }) },
       ],
       signal,
-      (t) => (response.value = t),
+      (t) => (response.value = drill ? '校验自拟题中…' : t),
     );
     if (signal.aborted) return;
+    let exercise;
+    try {
+      exercise = drill ? parseDrill(result.text) : undefined;
+    } catch {
+      error.value = '练习格式或题干校验失败，本轮未保存';
+      return;
+    }
     if (
       await update((x) => {
         if (!canTeach(x) || x.focus !== v.focus || x.session !== v.session) throw Error();
@@ -143,7 +176,8 @@ async function send() {
           time: Date.now(),
           ask: question,
           source,
-          reply: result.text,
+          reply: exercise?.question ?? result.text,
+          drill: exercise,
           tokens: result.tokens,
         });
       })
@@ -185,6 +219,17 @@ async function send() {
     >
       明确恢复学习
     </button>
+    <div class="stack" v-else-if="waiting">
+      <small>AI 自拟练习 · {{ waiting.node }} · 仅作练习，不计入独立评级</small>
+      <p>{{ waiting.reply }}</p>
+      <textarea v-model="answer" class="textarea" aria-label="练习作答" maxlength="4000" />
+      <div class="line">
+        <button class="chip active" :disabled="!answer.trim()" @click="finishDrill(false)">
+          提交并核对
+        </button>
+        <button class="chip" @click="finishDrill(true)">跳过</button>
+      </div>
+    </div>
     <fieldset class="stack" style="border: 0" v-else :disabled="!!req">
       <label>
         模式
@@ -320,7 +365,17 @@ async function send() {
               locked(s.provider.base) ? '未填 Key' : '已解锁'
             }}）发送学科、目标、节点、教学偏好、本次问题和所示摘录
           </label>
-          <button class="btn btn-primary" :disabled="!allow || !ask.trim()" @click="send">发送</button>
+          <button class="btn btn-primary" :disabled="!allow || !ask.trim()" @click="send(false)">
+            发送
+          </button>
+          <button
+            v-if="p.mode !== '快速答疑'"
+            class="chip"
+            :disabled="!allow || !ask.trim()"
+            @click="send(true)"
+          >
+            按提问生成一道练习
+          </button>
         </template>
         <small v-else>在设置中配置模型后可提问。未发送资料。</small>
       </template>
@@ -328,12 +383,27 @@ async function send() {
     <button class="chip" v-if="req" @click="req.abort()">取消请求</button>
     <p role="alert" v-if="error">{{ error }}</p>
     <article v-if="response">{{ response }}</article>
-    <article v-for="a in p.turns.slice(-3)">
+    <article v-for="a in p.turns.filter((t) => !t.drill || t.drill.completed).slice(-3)">
       <small>{{ a.node }} · 模型反馈 · Token {{ a.tokens ?? '未知' }}</small>
       <p>{{ a.ask }}</p>
       {{ a.reply }}
+      <template v-if="a.drill">
+        <p>原答 · {{ a.drill.answer || '跳过' }}</p>
+        <p>模型参考，需核对 · {{ a.drill.rubric }}</p>
+      </template>
       <button
-        v-if="p.phase !== '已停止' && a.node === f?.node && !a.explained"
+        class="chip"
+        v-if="
+          s.provider && !waiting && canTeach(p) && a.node === (p.mode === '快速答疑' ? '答疑' : f?.node)
+        "
+        @click="
+          followUp(a.reply + (a.drill ? ' 我答：' + a.drill.answer + ' 请独立核对。' : ' 我想追问：'))
+        "
+      >
+        放入提问框
+      </button>
+      <button
+        v-if="p.phase !== '已停止' && !a.drill && a.node === f?.node && !a.explained"
         class="text-btn"
         @click="update((x) => (x.turns.find((t) => t.id === a.id)!.explained = true))"
       >
@@ -419,9 +489,10 @@ async function send() {
           </form>
         </template>
       </details>
-      <details v-for="t in p.turns">
+      <details v-for="t in p.turns.filter((t) => !t.drill || t.drill.completed)">
         <summary>{{ t.node }} · {{ t.ask }}</summary>
         <article>{{ t.reply }}</article>
+        <p v-if="t.drill">原答 {{ t.drill.answer || '跳过' }} · 模型参考 {{ t.drill.rubric }}</p>
       </details>
     </details>
   </div>
