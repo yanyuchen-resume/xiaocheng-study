@@ -22,3 +22,24 @@ test('网格与 JSON', () => {
 test.each(['A,1,1,2,1-2\nB,8,2,1,3', 'A,1,10,2,1', 'A,1,1,1,坏', 'A,1,1,1,5-2'])('拒绝错误 %s', (row) =>
   expect(() => parse(row)).toThrow(),
 );
+test('周一行式文本不能误判为网格', () => {
+  expect(parse('经济数学,周一,1,2,1-16,楼,教师')[0].n).toBe('经济数学');
+});
+test('原版个人事项迁移、日历和空档共用一套作息', async () => {
+  const { parseEvents } = await import('../src/schedule');
+  const { initial } = await import('../src/model');
+  const { free } = await import('../src/planning');
+  const s = initial();
+  s.term = t;
+  const e = { w: 1, d: 3, s: 1, l: 2, allDay: false, t: '面试', type: '面试', note: '带资料' };
+  const raw = JSON.stringify([e]);
+  s.events = parseEvents(raw, t);
+  expect(s.events[0].date).toBe('2026-12-30');
+  expect(s.events[0].time).toEqual({ start: '08:20', end: '10:00' });
+  expect(free(s, s.events[0].date, 480, 630)).toEqual([
+    [480, 500],
+    [600, 630],
+  ]);
+  expect(calendar(t, [], s.events)).toContain('DTSTART:20261230T082000');
+  expect(() => parseEvents(JSON.stringify([{ ...e, s: 10 }]), t)).toThrow();
+});

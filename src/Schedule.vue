@@ -11,6 +11,7 @@ import {
   clock,
   calendar,
   parse,
+  parseEvents,
   defaults,
   download,
   weeks,
@@ -52,7 +53,8 @@ const title = ref(''),
   d = ref(1),
   p = ref(1);
 type Event = State['events'][number];
-const item = ref<Event>();
+const item = ref<Event>(),
+  personal = ref<Event[]>([]);
 function config() {
   draft.value = structuredClone(t.value || defaults());
   title.value = '学期设置';
@@ -73,17 +75,47 @@ defineExpose({ quick: () => (props.today ? task() : create()) });
 async function commit(fn: (x: State) => void) {
   if (await change(fn)) title.value = '';
 }
-function appendRows() {
-  const rows = preview.value;
-  commit((x) => x.courses.push(...rows));
-  raw.value = '';
-  preview.value = [];
+async function appendRows() {
+  const rows = preview.value,
+    added = personal.value;
+  if (
+    await change((x) => {
+      x.courses.push(...rows);
+      x.events.push(...added);
+    })
+  ) {
+    title.value = '';
+    raw.value = '';
+    preview.value = [];
+    personal.value = [];
+    message.value = '';
+  }
 }
 function exportICS() {
-  download('课程.ics', new Blob([calendar(t.value!, s.value.courses)], { type: 'text/calendar' }));
+  download(
+    '课程.ics',
+    new Blob([calendar(t.value!, s.value.courses, s.value.events)], { type: 'text/calendar' }),
+  );
 }
 function read() {
   try {
+    personal.value = [];
+    preview.value = [];
+    if (raw.value.trim().startsWith('[')) {
+      const key = (e: Event) => JSON.stringify([e.title, e.kind, e.date, e.note, e.time]);
+      const seen = new Set(s.value.events.map(key));
+      const migrated = parseEvents(raw.value, t.value!);
+      personal.value = migrated.filter((x) => {
+        if (seen.has(key(x))) return false;
+        seen.add(key(x));
+        return true;
+      });
+      message.value =
+        '个人事项 · 已跳过重复 ' +
+        (migrated.length - personal.value.length) +
+        ' 条。按当前学期换算，请确认日期及时间。';
+      return;
+    }
     const rows = parse(raw.value);
     const same = (a: Course, b: Course) =>
       a.n === b.n &&
@@ -181,7 +213,8 @@ const occupied = (room: string) =>
           <button class="todo-main" @click="task(e)">
             <div class="todo-title">{{ e.title }}</div>
             <small>
-              {{ e.kind }} · {{ e.date }} {{ e.done ? '已完成' : e.date < now ? '已过期' : '' }}
+              {{ e.kind }} · {{ e.date }} {{ e.time ? e.time.start + '–' + e.time.end : '' }}
+              {{ e.done ? '已完成' : e.date < now ? '已过期' : '' }}
             </small>
           </button>
         </div>
@@ -228,7 +261,13 @@ const occupied = (room: string) =>
         <button class="chip" @click="title = '课表导入'">课表导入</button>
         <button class="chip" @click="title = '空教室查询'">空教室查询</button>
         <button class="chip" @click="create()">添加课程</button>
-        <button class="chip" :disabled="!s.courses.length" @click="exportICS()">导出日历</button>
+        <button
+          class="chip"
+          :disabled="!s.courses.length && !s.events.some((e) => !e.done && e.kind !== '待办')"
+          @click="exportICS()"
+        >
+          导出日历
+        </button>
       </div>
       <div class="timetable-card">
         <div class="timetable-grid" :class="{ 'show-weekend': weekend }">
@@ -381,8 +420,32 @@ const occupied = (room: string) =>
         </select>
       </label>
       <label>
-        日期（日程按全天占用）
+        日期（考试日整体保留）
         <input required type="date" class="input" v-model="item.date" />
+      </label>
+      <template v-if="item.kind !== '待办'">
+        <label>
+          <input
+            type="checkbox"
+            :checked="!!item.time"
+            @change="item.time = item.time ? undefined : { start: '', end: '' }"
+          />
+          指定时间（留空按全天）
+        </label>
+        <div class="line" v-if="item.time">
+          <label>
+            开始
+            <input type="time" class="input" required v-model="item.time.start" />
+          </label>
+          <label>
+            结束
+            <input type="time" class="input" required v-model="item.time.end" />
+          </label>
+        </div>
+      </template>
+      <label>
+        备注
+        <input class="input" v-model="item.note" />
       </label>
       <label>
         学科
@@ -402,8 +465,8 @@ const occupied = (room: string) =>
     </form>
     <div class="stack" v-if="title === '课表导入'">
       <small>
-        粘贴原版或二版
-        JSON（仅排课）、教务网格或每行「课程名,星期,起节,节数,周次,教室,教师」。旧备份可能含密钥，请先脱敏。当前第一周
+        粘贴原版或二版 JSON（仅排课）、原版 tc_events
+        数组、教务网格或每行「课程名,星期,起节,节数,周次,教室,教师」。旧备份可能含密钥，请先脱敏。当前第一周
         {{ t?.start }}，演示课程请勿确认。
       </small>
       <textarea
@@ -412,6 +475,7 @@ const occupied = (room: string) =>
         v-model="raw"
         @input="
           preview = [];
+          personal = [];
           message = '';
         "
         rows="6"
@@ -419,7 +483,13 @@ const occupied = (room: string) =>
       <button class="chip" @click="read">预览</button>
       <p role="status">{{ message }}</p>
       <label v-for="c in preview">{{ info(c) }}</label>
-      <button v-if="preview.length" class="btn btn-primary" @click="appendRows()">确认追加</button>
+      <p v-for="e in personal">
+        {{ e.date }} {{ e.time ? e.time.start + '–' + e.time.end : '全天' }} · {{ e.title }} ·
+        {{ e.note }}
+      </p>
+      <button v-if="preview.length || personal.length" class="btn btn-primary" @click="appendRows()">
+        确认追加
+      </button>
     </div>
     <div class="stack" v-if="title === '空教室查询'">
       <small>仅本机课表第 {{ w }} 周，未排课不代表空闲。未收录其他班级和临时借用。</small>

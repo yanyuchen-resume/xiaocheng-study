@@ -41,11 +41,20 @@ export function validPlan(s: State, a: Plan) {
 }
 export function free(s: State, date: string, start: number, end: number, except = '') {
   const t = s.term;
-  if (!t || start >= end || s.events.some((x) => x.date === date && !x.done && x.kind !== '待办'))
+  if (
+    !t ||
+    start >= end ||
+    s.events.some(
+      (x) => x.date === date && !x.done && x.kind !== '待办' && (!x.time || x.kind === '考试'),
+    )
+  )
     return [];
   const w = weekOf(t, date);
   if (w < 1 || w > t.weeks) return [];
   const busy = s.courses.filter((c) => inWeek(c, w) && day(date) === c.d).map((c) => bounds(t, c));
+  for (const x of s.events)
+    if (!x.done && x.date === date && x.kind === '日程' && x.time)
+      busy.push([min(x.time.start), min(x.time.end)]);
   for (const x of s.plans)
     if (x.id !== except && x.date === date && validPlan(s, x)) busy.push([min(x.start), min(x.end)]);
   const windows: number[][] = [];

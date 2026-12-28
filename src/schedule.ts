@@ -46,6 +46,11 @@ export const event = z.strictObject({
   kind: z.enum(['待办', '考试', '日程']),
   subject: id.optional(),
   done: z.boolean(),
+  note: z.string().optional(),
+  time: z
+    .strictObject({ start: z.iso.time({ precision: -1 }), end: z.iso.time({ precision: -1 }) })
+    .refine((x) => x.start < x.end)
+    .optional(),
 });
 export const defaults = (): Term => ({
   id: crypto.randomUUID(),
@@ -137,7 +142,7 @@ export function parse(raw: string): Course[] {
         .split(l.includes('\t') ? /\t/ : /[,，](?=(?:[^"]*"[^"]*")*[^"]*$)/)
         .map((x) => x.trim().replace(/^"|"$/g, ''));
     const head = split(lines[0]);
-    if (head.some((x) => /^(周|星期)[一二三四五六日天]$/.test(x))) {
+    if (!Number(head[2]) && head.some((x) => /^(周|星期)[一二三四五六日天]$/.test(x))) {
       for (const line of lines.slice(1)) {
         const cells = split(line);
         if (cells.length !== head.length) throw Error();
@@ -167,7 +172,40 @@ export const bounds = (t: Term, c: Course) => [
   min(t.times[c.s - 1]),
   min(t.times[c.s + c.l - 2]) + t.minutes,
 ];
-export function calendar(t: Term, cs: Course[]) {
+const legacy = z.object({
+  t: label,
+  w: week,
+  d: positive.max(7),
+  type: label,
+  note: z.string().optional(),
+  allDay: z.boolean(),
+  s: positive.optional(),
+  l: positive.optional(),
+});
+export function parseEvents(raw: string, t: Term) {
+  return legacy
+    .array()
+    .min(1)
+    .parse(JSON.parse(raw))
+    .map((x) => {
+      if (x.w > t.weeks) throw Error();
+      let time;
+      if (!x.allDay) {
+        if (!x.s || !x.l || x.s + x.l > 11) throw Error();
+        time = { start: t.times[x.s - 1], end: clock(min(t.times[x.s + x.l - 2]) + t.minutes) };
+      }
+      return event.parse({
+        id: crypto.randomUUID(),
+        title: x.t,
+        kind: x.type === '考试' ? '考试' : '日程',
+        date: at(t, x.w, x.d),
+        done: false,
+        note: [x.type, x.note].filter(Boolean).join(' · '),
+        time,
+      });
+    });
+}
+export function calendar(t: Term, cs: Course[], events: z.infer<typeof event>[] = []) {
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Xiaocheng//Study//ZH'];
   const esc = (v: string) => v.replace(/([\\;,])/g, '\\$1').replace(/\r\n?|\n/g, '\\n');
   const stamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
@@ -187,6 +225,23 @@ export function calendar(t: Term, cs: Course[]) {
         'END:VEVENT',
       );
     }
+  for (const e of events.filter((x) => !x.done && x.kind !== '待办')) {
+    const date = e.date.replaceAll('-', '');
+    const times = e.time
+      ? [
+          'DTSTART:' + date + 'T' + e.time.start.replace(':', '') + '00',
+          'DTEND:' + date + 'T' + e.time.end.replace(':', '') + '00',
+        ]
+      : ['DTSTART;VALUE=DATE:' + date, 'DTEND;VALUE=DATE:' + add(e.date, 1).replaceAll('-', '')];
+    lines.push(
+      'BEGIN:VEVENT',
+      'UID:' + e.id + '@study',
+      'DTSTAMP:' + stamp,
+      ...times,
+      'SUMMARY:' + esc(e.title),
+      'END:VEVENT',
+    );
+  }
   return [...lines, 'END:VCALENDAR', '']
     .map((l) => {
       let n = 0,

@@ -67,3 +67,36 @@ test('Chromium 安装条件和静态缓存', async ({ page: p, context }) => {
   expect(files.some((x) => x.endsWith('.mjs') && x.includes('pdf.worker'))).toBe(true);
   expect(files.some((x) => x.includes('completions'))).toBe(false);
 });
+test('仅清理测试上下文，确认词错误保留原件', async ({ page: p }) => {
+  await p.goto('/');
+  await p.click('#nav-study');
+  await p.getByText('会计学原理').click();
+  await p
+    .getByLabel('导入资料')
+    .setInputFiles({ name: 'fixture.txt', mimeType: 'text/plain', buffer: Buffer.from('fixture') });
+  await p.getByText('阅读', { exact: true }).waitFor();
+  const files = () =>
+    p.evaluate(
+      async () =>
+        new Promise<number>((resolve) => {
+          const open = indexedDB.open('xiaocheng-study');
+          open.onsuccess = () => {
+            const db = open.result;
+            const q = db.transaction('files').objectStore('files').count();
+            q.onsuccess = () => {
+              resolve(q.result);
+              db.close();
+            };
+          };
+        }),
+    );
+  await p.click('#nav-settings');
+  await p.getByText('备份与恢复').click();
+  p.once('dialog', (d) => d.accept('取消'));
+  await p.getByText('清空本机数据').click();
+  expect(await files()).toBe(2);
+  p.once('dialog', (d) => d.accept('确认清空'));
+  await Promise.all([p.waitForEvent('load'), p.getByText('清空本机数据').click()]);
+  await expect(p.locator('#nav-study')).toBeVisible();
+  expect(await files()).toBe(0);
+});
