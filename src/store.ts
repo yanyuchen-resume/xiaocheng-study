@@ -1,0 +1,32 @@
+import {shallowRef} from 'vue'
+import {openDB} from 'idb'
+import {schema,initial,type State} from './model'
+const db=openDB('xiaocheng-study',1,{upgrade(d){d.createObjectStore('archive');d.createObjectStore('files')}})
+export const state=shallowRef<State>(initial())
+export async function start(){
+ const d=await db,tx=d.transaction('archive','readwrite')
+ const raw=await tx.store.get(1)
+ if(raw===undefined)await tx.store.add(state.value,1)
+ else state.value=schema.parse(raw)
+ await tx.done
+}
+export async function file(id:string):Promise<Blob>{return (await db).get('files',id)}
+let pending=Promise.resolve(true)
+export function change(edit:(s:State)=>void,files=new Map<string,Blob|null>()){
+ pending=pending.then(async()=>{
+ try{
+ const copy=structuredClone(state.value)
+ edit(copy)
+ const next=schema.parse(copy)
+ const tx=(await db).transaction(['archive','files'],'readwrite')
+ const table=tx.objectStore('archive')
+ if((await table.get(1)).rev!==state.value.rev){alert('其他窗口已更新，请刷新后重试');return false}
+ next.rev=state.value.rev+1
+ const fs=tx.objectStore('files')
+ await Promise.all([tx.done,table.put(next,1),...Array.from(files,([k,v])=>v?fs.put(v,k):fs.delete(k))])
+ state.value=next
+ return true
+ }catch{alert('保存失败，请检查输入格式和存储空间。原档案已保留。');return false}
+ })
+ return pending
+}
