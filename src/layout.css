@@ -23,6 +23,14 @@ dialog {
 }
 dialog::backdrop {
   background: #0008;
+  animation: fadeIn 160ms ease;
+}
+dialog[open] {
+  animation: dialogIn 220ms var(--ease-standard);
+}
+@keyframes dialogIn {
+  from { opacity: 0; transform: translateY(12px) scale(0.985); }
+  to { opacity: 1; transform: none; }
 }
 .line {
   display: flex;

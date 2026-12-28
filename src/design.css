@@ -2198,6 +2198,44 @@
       border-left: none;
     }
 
+
+    /* ===== 动效增强 ===== */
+    html.theme-fade *,
+    html.theme-fade *::before,
+    html.theme-fade *::after {
+      transition:
+        background-color 300ms var(--ease-standard),
+        color 300ms var(--ease-standard),
+        border-color 300ms var(--ease-standard),
+        fill 300ms var(--ease-standard),
+        stroke 300ms var(--ease-standard) !important;
+    }
+
+    @keyframes riseIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: none; }
+    }
+    .tab-view.active .subject-card,
+    .tab-view.active .today-class-item,
+    .tab-view.active .settings-card {
+      animation: riseIn var(--dur-med) var(--ease-standard) backwards;
+    }
+    .tab-view.active .subject-card:nth-child(2),
+    .tab-view.active .today-class-item:nth-child(2),
+    .tab-view.active .settings-card:nth-child(2) { animation-delay: 40ms; }
+    .tab-view.active .subject-card:nth-child(3),
+    .tab-view.active .today-class-item:nth-child(3),
+    .tab-view.active .settings-card:nth-child(3) { animation-delay: 80ms; }
+    .tab-view.active .subject-card:nth-child(4),
+    .tab-view.active .today-class-item:nth-child(4),
+    .tab-view.active .settings-card:nth-child(4) { animation-delay: 120ms; }
+    .tab-view.active .subject-card:nth-child(5),
+    .tab-view.active .today-class-item:nth-child(5),
+    .tab-view.active .settings-card:nth-child(5) { animation-delay: 160ms; }
+    .tab-view.active .subject-card:nth-child(6),
+    .tab-view.active .today-class-item:nth-child(6),
+    .tab-view.active .settings-card:nth-child(6) { animation-delay: 200ms; }
+
     /* Reduced Motion */
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {

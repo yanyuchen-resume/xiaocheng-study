@@ -98,6 +98,12 @@ function reload() {
 function darkTheme() {
   return document.documentElement.dataset.theme === 'dark';
 }
+function toggleTheme() {
+  const root = document.documentElement;
+  root.classList.add('theme-fade');
+  change((d) => (d.theme = darkTheme() ? 'light' : 'dark'));
+  window.setTimeout(() => root.classList.remove('theme-fade'), 340);
+}
 function go(t: string) {
   citation.value = '';
   tab.value = t;
@@ -189,7 +195,7 @@ async function remove() {
             <button
               class="icon-btn"
               aria-label="切换深浅色"
-              @click="change((d) => (d.theme = darkTheme() ? 'light' : 'dark'))"
+              @click="toggleTheme"
               v-html="ICONS.sunMoon"
             />
             <button
