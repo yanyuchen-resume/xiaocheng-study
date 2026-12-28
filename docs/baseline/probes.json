@@ -1,0 +1,43 @@
+{
+  "segments": [
+    [
+      2,
+      3
+    ],
+    [
+      8,
+      16
+    ]
+  ],
+  "odd": [
+    true,
+    false
+  ],
+  "combined": [
+    true,
+    true
+  ],
+  "week": 1,
+  "sampleLast": {
+    "n": "数据结构",
+    "t": "B1-304",
+    "r": "8-16",
+    "d": 5,
+    "s": 1,
+    "l": 2,
+    "seg": [
+      [
+        2,
+        3
+      ]
+    ],
+    "c": "purple",
+    "ty": ""
+  },
+  "ics": true,
+  "replaced": true,
+  "leaked": true,
+  "weekFixed": 12,
+  "accountingGetsCalculus": true,
+  "bodySaved": false
+}
