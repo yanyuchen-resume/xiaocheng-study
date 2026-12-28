@@ -8,6 +8,18 @@ const db = openDB('xiaocheng-study', 1, {
   },
 });
 export const state = shallowRef<State>(initial());
+// Broadcast only revision numbers. Stale pages must re-read IndexedDB.
+export const stale = shallowRef(false);
+const updates =
+  typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('xiaocheng-revision');
+function compare(rev: number) {
+  if (rev > state.value.rev) stale.value = true;
+}
+export async function currentRevision() {
+  const row = await (await db).get('archive', 1);
+  compare(row.rev);
+  return !stale.value;
+}
 export async function start() {
   const d = await db,
     tx = d.transaction('archive', 'readwrite');
@@ -15,6 +27,9 @@ export async function start() {
   if (raw === undefined) await tx.store.add(state.value, 1);
   else state.value = schema.parse(raw);
   await tx.done;
+  if (updates) updates.onmessage = (e) => compare(e.data);
+  window.addEventListener('pageshow', () => void currentRevision());
+  window.addEventListener('focus', () => void currentRevision());
 }
 export async function file(id: string): Promise<Blob> {
   return (await db).get('files', id);
@@ -27,6 +42,7 @@ export function change(
 ) {
   pending = pending.then(async () => {
     try {
+      if (stale.value) return false;
       const copy = structuredClone(state.value);
       const result: unknown = edit(copy);
       const next = schema.parse(replace ? result : copy);
@@ -45,6 +61,7 @@ export function change(
         ...Array.from(files, ([k, v]) => (v ? fs.put(v, k) : fs.delete(k))),
       ]);
       state.value = next;
+      updates?.postMessage(next.rev);
       return true;
     } catch {
       alert('保存失败，请检查输入格式和存储空间。原档案已保留。');

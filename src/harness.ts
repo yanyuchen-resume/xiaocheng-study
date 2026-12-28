@@ -12,7 +12,22 @@ const scope = z.strictObject({
 });
 export type Scope = z.infer<typeof scope>;
 const question = z.strictObject({ id, prompt: str, key: str, why: str, variant: str });
+export const errors = [
+  '概念分类',
+  '现实变化',
+  '记号规则',
+  '步骤',
+  '算术',
+  '题意/审题',
+  '术语提取',
+  '概念迁移',
+  '记忆不稳定',
+  '科目混淆',
+  '未知',
+] as const;
 const test = z.strictObject({
+  reasoning: str.max(3000).optional(),
+
   id,
   subject: id,
   node: str,
@@ -24,6 +39,11 @@ const test = z.strictObject({
 });
 export type Paper = z.infer<typeof test>;
 const evidence = test.extend({
+  assisted: z.boolean().optional(),
+  mistake: z.enum(errors).optional(),
+  review: z
+    .strictObject({ time: positive, source: str.trim().min(1), feedback: str.trim().min(1) })
+    .optional(),
   ended: positive,
   stopped: z.boolean(),
   independent: z.boolean(),
@@ -35,6 +55,7 @@ export type Evidence = z.infer<typeof evidence>;
 export const profile = z.strictObject({
   subject: id,
   session: id,
+  untouched: str.array().default([]),
   mode: z.enum(['期末应试', '长期学习', '快速答疑']),
   phase: z.enum(['学习', '收尾', '已停止']),
   goal: str,
@@ -54,6 +75,7 @@ export const profile = z.strictObject({
       reply: str,
       source: str,
       tokens: z.int().optional(),
+      explained: z.boolean().optional(),
     })
     .array(),
 });
@@ -67,6 +89,7 @@ export function fresh(subject: string): Profile {
     session: uid(),
     mode: '期末应试',
     phase: '学习',
+    untouched: [],
     goal: '完成一个知识点的独立验证',
     memory: '',
     scope: [],
@@ -95,6 +118,7 @@ export function script(p: Profile, name: string) {
         : '',
     p.phase === '收尾' ? '仅回顾已锁内容、纠错，不扩展。' : '',
     p.fatigue ? '用户疲劳，只简短回忆，建议休息，不追加练习。' : '',
+    recurring(p) ? '同类独立错误重复出现，针对' + recurring(p) + '做一次最小对比或变式示范。' : '',
     p.confused || wrong(p) >= 2
       ? '更换解释方式，缩小到一个变化，给半步结构或更小示范，区分术语和理解。'
       : '',
@@ -170,7 +194,7 @@ export function grade(
 ): Evidence {
   if (p.subject !== a.subject || p.focus !== a.scopeId || p.history.some((x) => x.id === a.id))
     throw Error('会话冲突');
-  const expired = now > a.started + a.minutes * 60000 || now < a.started;
+  const expired = now >= a.started + a.minutes * 60000 || now < a.started;
   const seen = p.history.some((h) =>
     h.questions.some((x) => x.prompt === a.questions[0].prompt || x.variant === a.questions[0].variant),
   );
@@ -206,12 +230,43 @@ export function grade(
       marks.every((x) => x === '正确'),
   });
 }
+
+// Only the two different reversal / profit reconciliation problems can serve as transfers.
+// Numeric grading alone never evaluates a written explanation.
+export function canReview(h: Evidence) {
+  return h.eligible && !!h.reasoning?.trim() && ['2', '4'].includes(h.questions[0].variant);
+}
 export function level(p: Profile, n: string) {
-  let l = 'unknown';
+  let result = p.untouched.includes(n) ? 'L0' : 'unknown';
+  if (p.turns.some((t) => t.node === n && t.explained)) result = 'L1';
+  let previousTransfer = 0;
   for (const h of p.history.filter((x) => x.node === n)) {
-    if (h.eligible) l = 'L3';
-    else if (h.independent && h.marks.includes('错误')) l = '待复核';
-    else if (h.marks.every((m) => m === '正确') && l !== 'L3') l = 'L2';
+    if (h.eligible) {
+      if (canReview(h) && h.review && h.review.time >= h.ended) {
+        if (result === 'L4' && h.started - previousTransfer >= 86400000) result = 'L5';
+        else if (result === 'L3' || result === 'L4') result = 'L4';
+        else result = 'L3';
+        previousTransfer = h.review.time;
+      } else if (!['L4', 'L5'].includes(result)) result = 'L3';
+    } else if (h.independent && h.marks.includes('错误')) {
+      result = '待复核';
+      previousTransfer = 0;
+    } else if (
+      h.marks.every((m) => m === '正确') &&
+      !['L3', 'L4', 'L5', '待复核'].includes(result) &&
+      (h.independent || h.assisted)
+    )
+      result = 'L2';
   }
-  return l;
+  return result;
+}
+export function recurring(p: Profile) {
+  const counts = new Map<string, number>();
+  for (const h of [...p.history].reverse()) {
+    if (h.node !== focus(p)?.node || !h.independent || h.stopped) continue;
+    if (h.eligible) break;
+    if (h.mistake && h.mistake !== '未知' && h.marks.includes('错误'))
+      counts.set(h.mistake, (counts.get(h.mistake) || 0) + 1);
+  }
+  return [...counts].find(([, n]) => n >= 2)?.[0];
 }

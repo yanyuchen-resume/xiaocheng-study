@@ -60,3 +60,53 @@ test('流式响应及截断', async () => {
   expect((await get(true)).text).toBe('测试');
   await expect(get(false)).rejects.toThrow();
 });
+test('重复题即使声明新颖和延迟也不能升级', () => {
+  const p = setup(),
+    first = freeze(p, 10);
+  first.answers = ['8000'];
+  p.history.push(grade(p, first, false, true));
+  const again = { ...first, id: uid(), started: first.started + 2 * 86400000 };
+  expect(grade(p, again, true, true, false, again.started + 100).eligible).toBe(false);
+});
+test('未学、讲解和辅助证据独立记录，猜测不升级', () => {
+  const p = setup();
+  expect(level(p, node)).toBe('unknown');
+  p.untouched.push(node);
+  expect(level(p, node)).toBe('L0');
+  p.turns.push({
+    id: uid(),
+    node,
+    session: p.session,
+    time: 1,
+    ask: '问题',
+    source: '',
+    reply: '讲解',
+    explained: true,
+  });
+  expect(level(p, node)).toBe('L1');
+  const a = freeze(p, 5);
+  a.answers = ['8000'];
+  p.history.push(grade(p, a, false, false));
+  expect(level(p, node)).toBe('L1');
+  p.history[0].assisted = true;
+  expect(level(p, node)).toBe('L2');
+});
+test('数值答对不能替代机制与边界复核，撤回后重算', () => {
+  const p = setup();
+  for (let i = 0; i < 5; i++) {
+    const start = Date.now() + i * 2 * 86400000;
+    const a = freeze(p, 5, start);
+    a.answers = [a.questions[0].key];
+    a.reasoning = '测试夹具中的独立解释';
+    const e = grade(p, a, true, true, false, start + 1);
+    p.history.push(e);
+    expect(level(p, node)).toBe(i > 2 ? 'L4' : 'L3');
+    if (i === 2 || i === 4)
+      e.review = { source: '测试夹具', feedback: '独立变式、机制和边界均通过', time: start + 100 };
+  }
+  expect(level(p, node)).toBe('L5');
+  delete p.history[4].review;
+  expect(level(p, node)).toBe('L4');
+  p.history[2].reasoning = '';
+  expect(level(p, node)).toBe('L3');
+});

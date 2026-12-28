@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { review } from './planning';
 import { computed, ref, onUnmounted, watch } from 'vue';
-import { state as s, change } from './store';
+import { state as s, change, currentRevision } from './store';
 import {
   fresh,
   freeze,
@@ -10,6 +10,10 @@ import {
   level,
   node,
   wrong,
+  recurring,
+  errors,
+  canReview,
+  type Evidence,
   uid,
   script,
   type Profile,
@@ -24,10 +28,10 @@ const id = props.sub.id,
 const p = computed(() => s.value.profiles.find((x) => x.subject === id) || base);
 const f = computed(() => focus(p.value));
 const isAcc = computed(() => props.sub.name.includes('会计'));
-const topic = ref(isAcc.value ? node : ''),
+const topic = ref(f.value?.node || (isAcc.value ? node : '')),
   reason = ref(''),
-  priority = ref<Scope['rank']>('未知'),
-  scope = ref<Scope['level']>('暂定');
+  priority = ref<Scope['rank']>(f.value?.rank || '未知'),
+  scope = ref<Scope['level']>(f.value?.level || '暂定');
 const minutes = ref(10),
   ask = ref(''),
   response = ref(''),
@@ -38,6 +42,20 @@ watch(
   () => props.citation,
   () => (allow.value = false),
 );
+function annotate(h: Evidence, value: string) {
+  const mistake = errors.find((x) => x === value);
+  update((x) => (x.history.find((e) => e.id === h.id)!.mistake = mistake));
+}
+function recordReview(h: Evidence, e: Event) {
+  if (!canReview(h)) return;
+  const values = new FormData(e.target as HTMLFormElement);
+  const review = {
+    time: Date.now(),
+    source: String(values.get('source')),
+    feedback: String(values.get('feedback')),
+  };
+  update((x) => (x.history.find((a) => a.id === h.id)!.review = review));
+}
 const recent = computed(() => p.value.history.at(-1));
 function update(fn: (v: Profile) => void) {
   return change((d) => {
@@ -55,9 +73,9 @@ async function lock() {
     id: uid(),
     time: Date.now(),
     node: topic.value,
-    rank: priority.value,
+    rank: p.value.mode === '期末应试' ? priority.value : '未知',
     reason: reason.value,
-    level: scope.value,
+    level: p.value.mode === '期末应试' ? scope.value : '暂定',
   };
   if (
     await update((x) => {
@@ -104,6 +122,7 @@ async function send() {
   error.value = response.value = '';
   const signal = req.value.signal;
   try {
+    if (!(await currentRevision()) || signal.aborted) return;
     const result = await chat(
       c,
       [
@@ -229,6 +248,18 @@ async function send() {
         <button v-else-if="f" class="chip" @click="update((x) => (x.phase = '收尾'))">仅收尾复习</button>
         <details>
           <summary>目标与范围历史</summary>
+          <button
+            v-if="
+              f &&
+              level(p, f.node) === 'unknown' &&
+              !p.history.some((h) => h.node === f?.node) &&
+              !p.turns.some((t) => t.node === f?.node)
+            "
+            class="text-btn"
+            @click="update((x) => x.untouched.push(f!.node))"
+          >
+            确认此前从未接触此节点
+          </button>
           <label>
             目标
             <input
@@ -269,7 +300,8 @@ async function send() {
             疲劳
           </label>
         </div>
-        <small v-if="wrong(p) >= 2">重复失误，改用更小的示范。错误原因尚待核实。</small>
+        <small v-if="recurring(p)">重复错误 · {{ recurring(p) }}。本轮换用最小对比。</small>
+        <small v-else-if="wrong(p) >= 2">重复失误，改用更小的示范。错误原因尚待核实。</small>
         <template v-if="s.provider">
           <textarea
             class="textarea"
@@ -300,6 +332,13 @@ async function send() {
       <small>{{ a.node }} · 模型反馈 · Token {{ a.tokens ?? '未知' }}</small>
       <p>{{ a.ask }}</p>
       {{ a.reply }}
+      <button
+        v-if="p.phase !== '已停止' && a.node === f?.node && !a.explained"
+        class="text-btn"
+        @click="update((x) => (x.turns.find((t) => t.id === a.id)!.explained = true))"
+      >
+        确认本轮已讲解（不算独立作答）
+      </button>
       <details v-if="a.source">
         <summary>用户提供的摘录</summary>
         {{ a.source }}
@@ -340,7 +379,45 @@ async function send() {
           原答 {{ h.answers[0] || '未答' }} · {{ h.independent ? '无提示声明' : '辅助或未确认' }} ·
           {{ h.novel ? '新题声明' : '新颖性未确认' }}
         </p>
+        <p v-if="h.reasoning">原始说明 · {{ h.reasoning }}</p>
+        <label v-if="h.marks.includes('错误')">
+          复盘分类
+          <select
+            class="select"
+            :value="h.mistake || '未知'"
+            @change="annotate(h, ($event.target as HTMLSelectElement).value)"
+          >
+            <option v-for="kind in errors">{{ kind }}</option>
+          </select>
+        </label>
         <p v-if="!h.stopped">{{ h.questions[0].why }} · {{ h.questions[0].key }}</p>
+        <template v-if="canReview(h)">
+          <p v-if="h.review">
+            外部复核（本机录入） · {{ h.review.source }} · {{ h.review.feedback }}
+            <button
+              class="text-btn"
+              @click="update((x) => delete x.history.find((t) => t.id === h.id)!.review)"
+            >
+              撤回复核
+            </button>
+          </p>
+          <form class="stack" v-else @submit.prevent="recordReview(h, $event)">
+            <small>只记录实际第三方复核，不可自评。系统无法核实复核人身份。</small>
+            <label>
+              复核来源
+              <input required class="input" name="source" />
+            </label>
+            <label>
+              机制、边界与迁移的逐项评语
+              <textarea required class="textarea" name="feedback" />
+            </label>
+            <label>
+              <input type="checkbox" required />
+              复核人已核对原答，确认独立完成变式、说明机制且识别适用边界
+            </label>
+            <button class="chip">保存复核依据</button>
+          </form>
+        </template>
       </details>
       <details v-for="t in p.turns">
         <summary>{{ t.node }} · {{ t.ask }}</summary>

@@ -1,11 +1,5 @@
 <script setup lang="ts">
 import { weekOf, localDate } from './schedule';
-const termLabel = computed(() => {
-  const t = s.value.term;
-  if (!t) return '尚未设置学期';
-  const w = weekOf(t, localDate(now.value));
-  return w < 1 || w > t.weeks ? '学期外' : '第 ' + w + ' 周';
-});
 import Data from './Data.vue';
 import Planner from './Planner.vue';
 import { focus } from './harness';
@@ -14,14 +8,20 @@ import Exam from './Exam.vue';
 import Provider from './Provider.vue';
 import Library from './Library.vue';
 import { indexKey } from './library';
-const citation = ref('');
 import Schedule from './Schedule.vue';
-const schedule = ref<InstanceType<typeof Schedule>>();
 import { computed, ref, watchEffect, watch, onUnmounted } from 'vue';
-import { state as s, change } from './store';
+import { state as s, change, stale } from './store';
 import { ICONS, getCoverSvg } from './art';
 import { uuid, motifs, type Subject } from './model';
 import Modal from './Modal.vue';
+const termLabel = computed(() => {
+  const t = s.value.term;
+  if (!t) return '尚未设置学期';
+  const w = weekOf(t, localDate(now.value));
+  return w < 1 || w > t.weeks ? '学期外' : '第 ' + w + ' 周';
+});
+const citation = ref('');
+const schedule = ref<InstanceType<typeof Schedule>>();
 const entries = [
   {
     title: '模型服务',
@@ -92,6 +92,9 @@ const last = computed(
       .sort((a, b) => b.recent - a.recent)[0],
 );
 const lastProfile = computed(() => s.value.profiles.find((p) => p.subject === last.value?.id));
+function reload() {
+  location.reload();
+}
 function darkTheme() {
   return document.documentElement.dataset.theme === 'dark';
 }
@@ -149,7 +152,13 @@ async function remove() {
 }
 </script>
 <template>
-  <Exam v-if="s.paper" />
+  <main class="app-shell" v-if="stale">
+    <div class="panel stack" role="alert">
+      另一窗口已更新档案。当前视图已锁定，请重新读取以免覆盖进度。
+      <button class="btn btn-primary" @click="reload">重新读取</button>
+    </div>
+  </main>
+  <Exam v-else-if="s.paper" />
   <template v-else>
     <div class="app-shell">
       <main class="tab-view active" :key="tab">

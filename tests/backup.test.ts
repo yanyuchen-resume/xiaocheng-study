@@ -33,3 +33,19 @@ test('原件与索引完整性', async () => {
   expect(await (await unpack(b)).files.get(id)?.text()).toBe('abc');
   await expect(unpack(new Blob([b.slice(0, -1), 'x']))).rejects.toThrow();
 });
+test('清单外引用不可恢复', () => {
+  const s = initial();
+  s.courses.push({
+    id: uuid(),
+    d: 1,
+    s: 1,
+    l: 1,
+    n: '测试',
+    t: '',
+    r: '',
+    parity: '全',
+    seg: [[1, 2]],
+    subject: uuid(),
+  });
+  expect(() => validate(s)).toThrow();
+});

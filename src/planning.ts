@@ -93,7 +93,7 @@ export function suggest(
   const action =
     l === '待复核'
       ? '复练错题'
-      : l === 'L3' || p.phase === '收尾' || review(p).some((x) => date >= x)
+      : ['L3', 'L4', 'L5'].includes(l) || p.phase === '收尾' || review(p).some((x) => date >= x)
         ? '主动回忆'
         : '基础学习';
   return {

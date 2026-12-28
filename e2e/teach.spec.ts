@@ -43,3 +43,38 @@ test('兼容接口协议夹具与最小上下文', async ({ page: p }) => {
   await p.getByText('发送', { exact: true }).click();
   await expect(p.locator('article').filter({ hasText: '模型反馈' })).toContainText('测试回执');
 });
+test('独立考试隔离已打开的另一窗口，停止后不得续题', async ({ page: p, context }) => {
+  await p.goto('/');
+  await p.click('#nav-study');
+  await p.getByText('会计学原理').click();
+  await p.getByLabel('依据或调整理由').fill('自拟');
+  await p.getByText('确认范围', { exact: true }).click();
+  const start = p.getByText('独立测试', { exact: true });
+  await start.waitFor();
+  const peer = await context.newPage();
+  await peer.goto(p.url());
+  await peer.click('#nav-settings');
+  await start.click();
+  await expect(peer.locator('nav')).toHaveCount(0);
+  await expect(peer.getByText(/另一窗口/)).toBeVisible();
+  await p.getByLabel('原始作答').fill('21');
+  await expect
+    .poll(async () =>
+      p.evaluate(async () => {
+        const db = await new Promise<IDBDatabase>((resolve) => {
+          const req = indexedDB.open('xiaocheng-study');
+          req.onsuccess = () => resolve(req.result);
+        });
+        return new Promise<string>((resolve) => {
+          const q = db.transaction('archive').objectStore('archive').get(1);
+          q.onsuccess = () => resolve(q.result.paper.answers[0]);
+        });
+      }),
+    )
+    .toBe('21');
+  await p.reload();
+  await expect(p.getByLabel('原始作答')).toHaveValue('21');
+  await p.getByText('停止并作废').click();
+  await expect(p.getByText('明确恢复学习')).toBeVisible();
+  await expect(p.getByText('独立测试', { exact: true })).toHaveCount(0);
+});
