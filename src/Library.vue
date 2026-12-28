@@ -1,0 +1,61 @@
+<script setup lang="ts">
+import {computed,ref,watch} from 'vue'
+import {change,state as s,file} from './store'
+import {extract,indexKey,type Book} from './library'
+import {download} from './schedule'
+import {uuid} from './model'
+import Modal from './Modal.vue'
+const props=defineProps<{subject:string}>()
+const emit=defineEmits<{cite:[text:string]}>()
+const list=computed(()=>s.value.books.filter(b=>b.subject===props.subject))
+const kind=ref<Book['kind']>('教材'),status=ref(''),busy=ref(false),opened=ref(''),pages=ref<string[]>([]),term=ref(''),quote=ref(''),note=ref(''),body=ref<HTMLElement>()
+const current=computed(()=>list.value.find(x=>x.id===opened.value))
+const text=computed(()=>pages.value[current.value?.pos??0]||'')
+const matches=computed(()=>pages.value.flatMap((p,i)=>term.value&&p.includes(term.value)?[i]:[]))
+watch(text,()=>{quote.value='';note.value=''})
+function update(id:string,fn:(b:Book)=>void,files?:Map<string,Blob|null>){return change(d=>fn(d.books.find(x=>x.id===id)!),files)}
+async function importBook(e:Event){
+ const input=e.target as HTMLInputElement,f=input.files?.[0];if(!f)return
+ input.value=''
+ status.value='已选择 '+f.name
+ if(!/\.(txt|md|markdown|pdf)$/i.test(f.name)||!f.size||f.size>100*1024*1024){status.value+=' · 仅支持非空 PDF、UTF-8 TXT/Markdown，单份最多 100 MiB';return}
+ const b:Book={id:uuid(),subject:props.subject,title:f.name,kind:kind.value,size:f.size,pos:0,status:'已存储',chapters:[],notes:[]}
+ busy.value=true
+ if(await change(d=>{if(!d.subjects.some(x=>x.id===b.subject))throw Error();d.books.push(b)},new Map([[b.id,f.slice()]])))await index(b)
+ else status.value='未能存储'
+ busy.value=false
+}
+async function index(b:Book){
+ busy.value=true;status.value='原件已存储 · 解析中'
+ try{
+ const pages=await extract(b.title,await file(b.id))
+ if(!pages.some(p=>p.trim())){await update(b.id,x=>x.status='未识别文字');status.value='无可读文字，未进行 OCR';return}
+ if(!await update(b.id,x=>x.status='已解析'))return
+ status.value='已解析 · 建立页索引'
+ const ok=await update(b.id,x=>{x.chapters=pages.map((p,i)=>String(i+1)+' · '+(p.trim().split('\n')[0].slice(0,34)||'无文字'));x.status='已索引'},new Map([[indexKey(b.id),new Blob([JSON.stringify(pages)])]]))
+ status.value=ok?'可搜索正文，尚未发送给 AI':'索引写入失败，可重试'
+ }catch{await update(b.id,x=>x.status='无法解析');status.value='解析失败，请检查格式、编码或 PDF 密码'}finally{busy.value=false}
+}
+async function read(b:Book){try{pages.value=JSON.parse(await (await file(indexKey(b.id))).text());term.value='';opened.value=b.id}catch{status.value='索引读取失败，请检查备份'}}
+async function remove(id:string){if(confirm('删除原件、索引和笔记？已引用的对话不受影响。'))await change(d=>d.books=d.books.filter(x=>x.id!==id),new Map([[id,null],[indexKey(id),null]]))}
+async function original(b:Book){download(b.title,await file(b.id))}
+function mark(){const sel=getSelection();if(sel&&body.value?.contains(sel.anchorNode)&&body.value.contains(sel.focusNode))quote.value=sel.toString().trim()}
+async function annotate(b:Book){
+ const entry={id:uuid(),page:b.pos,quote:quote.value,text:note.value}
+ if(await update(b.id,x=>x.notes.push(entry))){note.value='';quote.value=''}
+}
+function cite(b:Book){emit('cite',b.title+' · '+(/\.pdf$/i.test(b.title)?'页':'段')+(b.pos+1)+'\n'+(quote.value||text.value).slice(0,1500));opened.value=''}
+</script>
+<template><div class="section-head"><h2 class="section-title">本地资料</h2></div>
+<div class="panel"><div class="line"><select class="select" aria-label="资料类型" v-model="kind"><option>教材</option><option>课件</option><option>题库</option><option>考试范围</option></select><input aria-label="导入资料" type="file" :disabled="busy" accept=".pdf,.txt,.md,.markdown" @change="importBook"></div><small role="status">{{status||'PDF · TXT · Markdown，文件仅保存在本机'}}</small></div>
+<div v-for="b in list" class="panel"><strong>{{b.title}}</strong><div class="line"><small>{{b.kind}} · 本地原件 · {{b.status}} {{b.status==='未识别文字'?'（需 OCR）':''}}</small>
+<button v-if="b.status==='已索引'" class="chip active" @click="read(b)">阅读</button><button v-else class="chip" :disabled="busy" @click="index(b)">重试解析</button><button class="chip" @click="original(b)">取回原件</button><button class="text-btn" :disabled="busy" @click="remove(b.id)">删除</button></div></div>
+<Modal v-if="current" :title="current.title" @close="opened='';pages=[]">
+<select class="select" aria-label="页或段" :value="current.pos" @change="update(current.id,b=>b.pos=Number(($event.target as HTMLSelectElement).value))"><option v-for="(ch,i) in current.chapters" :value="i">{{ch}}</option></select>
+<div class="line"><input class="input" placeholder="查找正文" v-model="term"><small v-if="term">{{matches.length}} 处匹配页</small><button class="chip" v-for="i in matches.slice(0,30)" @click="update(current.id,b=>b.pos=i)">{{i+1}}</button></div>
+<article ref="body" style="max-height:42dvh;overflow:auto;user-select:text" :key="current.pos" @mouseup="mark" @touchend="mark">{{text||'本页无可读文字'}}</article>
+<div class="line"><button class="chip" :disabled="!current.pos" @click="update(current.id,b=>b.pos--)">上一页</button><button class="chip" :disabled="current.pos+1>=pages.length" @click="update(current.id,b=>b.pos++)">下一页</button>
+<button class="chip" @click="mark">选取划线</button><button class="chip" v-if="text.trim()" @click="cite(current)">引用至提问</button></div>
+<mark>{{quote}}</mark><textarea class="textarea" placeholder="本页笔记" v-model="note"/><button class="text-btn" :disabled="!quote&&!note" @click="annotate(current)">保存划线或笔记</button>
+<div v-for="n in current.notes" class="line"><button class="chip" @click="update(current.id,b=>b.pos=n.page)">第 {{n.page+1}} 页</button><mark>{{n.quote}}</mark>{{n.text}}<button class="text-btn" @click="update(current.id,b=>b.notes=b.notes.filter(a=>a.id!==n.id))">移除</button></div>
+</Modal></template>
