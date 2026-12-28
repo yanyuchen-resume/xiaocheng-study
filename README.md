@@ -4,6 +4,14 @@
 
 面向学生的本地学习管理应用。四个主页面为今日、课表、学习、设置。浏览器保存本机资料，无账号、遥测或远端数据库。当前是本地试用版，实际覆盖及待验证项见 [开发记录](PROJECT_STATUS.md)。
 
+## 安卓安装包
+
+v0.1.0-alpha 起提供 APK（WebView 壳，加载在线站点）：
+
+<https://github.com/yanyuchen-resume/xiaocheng-study/releases/latest>
+
+源码在 `android/`，构建方式见其中的 README。签名密钥不在仓库里。
+
 ## 启动
 
 下载试用包后完整解压，进入解压后的目录运行 `python3 start.py`（Windows 可用 `py start.py`），启动器仅在本机 127.0.0.1 提供 dist 页面。保留终端，按 Ctrl+C 停止。源码包需要先构建。
