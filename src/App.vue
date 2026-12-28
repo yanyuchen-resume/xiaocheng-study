@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Planner from './Planner.vue';import {focus} from './harness'
 import Tutor from './Tutor.vue';import Exam from './Exam.vue';import Provider from './Provider.vue'
 import Library from './Library.vue';import {indexKey} from './library'; const citation=ref('')
 import Schedule from './Schedule.vue';const schedule=ref<InstanceType<typeof Schedule>>()
@@ -14,20 +15,22 @@ const media=matchMedia('(prefers-color-scheme: dark)'),dark=ref(media.matches)
 media.onchange=e=>dark.value=e.matches
 watchEffect(()=>Object.assign(document.documentElement.dataset,{theme:s.value.theme==='system'?dark.value?'dark':'light':s.value.theme,accent:s.value.accent}))
 watch(()=>s.value.paper,(next,old)=>{if(!next&&old){go('study');active.value=old.subject}})
+const last=computed(()=>[...s.value.subjects].filter(x=>s.value.profiles.some(p=>p.subject===x.id)).sort((a,b)=>b.recent-a.recent)[0]);const lastProfile=computed(()=>s.value.profiles.find(p=>p.subject===last.value?.id))
 function darkTheme(){return document.documentElement.dataset.theme==="dark"}
 function go(t:string){tab.value=t;active.value='';window.scrollTo(0,0)}
 function add(){edit.value={id:uuid(),name:'',category:'其他',cover:0,recent:0}}
 function quick(){if(schedule.value)return schedule.value.quick();if(tab.value==='settings')return void change(d=>d.theme=document.documentElement.dataset.theme==='dark'?'light':'dark')
 add()}
 async function save(){const x={...edit.value!};if(await change(d=>{const old=d.subjects.find(a=>a.id===x.id);if(old)Object.assign(old,x);else d.subjects.push(x)})){edit.value=undefined;filter.value='全部';query.value='';tab.value='study'}}
-async function remove(){const id=active.value;const files=new Map(s.value.books.filter(b=>b.subject===id).flatMap(b=>[b.id,indexKey(b.id)]).map(k=>[k,null] as const));if(confirm('删除该学科及全部关联资料和学习历史？')&&await change(d=>{for(const a of [...d.events,...d.courses])if(a.subject===id)delete a.subject;d.profiles=d.profiles.filter(x=>x.subject!==id);d.books=d.books.filter(x=>x.subject!==id);d.subjects=d.subjects.filter(x=>x.id!==id)},files))active.value=''}
+async function remove(){const id=active.value;const files=new Map(s.value.books.filter(b=>b.subject===id).flatMap(b=>[b.id,indexKey(b.id)]).map(k=>[k,null] as const));if(confirm('删除该学科及全部关联资料和学习历史？')&&await change(d=>{for(const a of [...d.events,...d.courses])if(a.subject===id)delete a.subject;d.plans=d.plans.filter(x=>x.subject!==id);d.profiles=d.profiles.filter(x=>x.subject!==id);d.books=d.books.filter(x=>x.subject!==id);d.subjects=d.subjects.filter(x=>x.id!==id)},files))active.value=''}
 </script>
 <template>
 <Exam v-if="s.paper"/><template v-else><div class="app-shell"><main class="tab-view active" :key="tab">
 <header class="page-header"><div class="page-title-group"><h1 class="page-title">{{sub?.name||({today:'今日',schedule:'课表',study:'学习',settings:'设置'} as Record<string,string>)[tab]}}</h1>
 <div class="page-subtitle" v-if="tab==='study'">{{sub?.category||s.subjects.length+' 门学科 · 本地优先'}}</div></div>
 <div class="header-actions"><button v-if="sub" class="chip" @click="active='';citation=''">书架</button><button class="icon-btn" aria-label="切换深浅色" @click="change(d=>d.theme=darkTheme()?'light':'dark')" v-html="ICONS.sunMoon"/><button v-if="tab!=='settings'" class="icon-btn tonal" aria-label="新增" @click="quick" v-html="ICONS.plus"/></div></header>
-<Schedule v-if="tab==='today'||tab==='schedule'" ref="schedule" :today="tab==='today'" @go="go('schedule')"/>
+<button v-if="last&&lastProfile&&!sub&&(tab==='today'||tab==='study')" class="resume-card" @click="go('study');active=last.id"><div class="resume-cover" :class="'cc-'+(last.cover%6+1)" v-html="getCoverSvg(motifs[last.cover])"/><div class="resume-body"><div class="resume-kicker">继续学习 · {{lastProfile.mode}}</div><h2 class="resume-title">{{last.name}}</h2><p class="resume-sub">{{focus(lastProfile)?.node||lastProfile.goal}}</p><span class="pill pill-neutral">{{lastProfile.phase}}</span></div><span class="resume-play" v-html="ICONS.play"/></button>
+<Schedule v-if="tab==='today'||tab==='schedule'" ref="schedule" :today="tab==='today'" @go="go('schedule')"><Planner/></Schedule>
 <section v-if="tab==='settings'" class="settings-grid-desktop"><div><h2 class="settings-group-head">外观</h2><div class="settings-card">
 <label class="settings-row">主题<select class="select" :value="s.theme" @change="change(d=>d.theme=($event.target as HTMLSelectElement).value as typeof s.theme)"><option value="system">跟随系统</option><option value="dark">深色</option><option value="light">浅色</option></select></label>
 <label class="settings-row">主题色<select class="select" :value="s.accent" @change="change(d=>d.accent=($event.target as HTMLSelectElement).value as typeof s.accent)"><option value="ink-green">墨绿</option><option value="mist-blue">雾蓝</option><option value="soft-lavender">薰衣草</option><option value="warm-gray">暖灰</option></select></label></div></div><Provider/></section>

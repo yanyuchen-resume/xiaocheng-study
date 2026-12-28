@@ -7,11 +7,11 @@ test('独立考试重载保持、不显示答案、提交后证据',async({page:
  await p.reload()
  await expect(p.getByLabel('原始作答')).toBeVisible()
  await expect(p.locator('nav')).toHaveCount(0)
- await expect(p.getByText(/借款增加资产/)).toHaveCount(0)
+ await expect(p.getByText(/借款增加资产/).first()).toHaveCount(0)
  await p.getByLabel('原始作答').fill('8000')
  await p.getByLabel(/独立完成/).check();await p.getByLabel(/未见过/).check()
  await p.getByText('交卷',{exact:true}).click()
- await expect(p.getByText(/借款增加资产/)).toBeVisible()
+ await expect(p.getByText(/借款增加资产/).first()).toBeVisible()
  await expect(p.getByText(/暂定 · 未知 · L3/)).toBeVisible()
 })
 test('兼容接口协议夹具与最小上下文',async({page:p})=>{

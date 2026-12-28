@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {review} from './planning'
 import {computed,ref,onUnmounted} from 'vue'
 import {state as s,change} from './store'
 import {fresh,freeze,focus,canTeach,level,node,wrong,uid,script,type Profile,type Scope} from './harness'
@@ -80,4 +81,12 @@ async function send(){
 <article v-for="a in p.turns.slice(-3)"><small>{{a.node}} · 模型反馈 · Token {{a.tokens??'未知'}}</small><p>{{a.ask}}</p>{{a.reply}}<details v-if="a.source"><summary>用户提供的摘录</summary>{{a.source}}</details></article>
 <div v-if="recent&&!recent.stopped"><strong>本卷 · {{recent.independent?'独立声明':'辅助或未确认'}} · {{recent.marks[0]}} {{recent.marks[0]==='无效'?'':recent.marks[0]==='正确'?'1/1':'0/1'}}</strong>
 <p>原答 {{recent.answers[0]||'未答'}} · 标准 {{recent.questions[0].key}} · {{recent.questions[0].why}}</p><small>单题无法判断能否及格。新题独立声明且与最近讲解或测试隔开至少一天才可计 L3。</small></div>
-</div></template>
+<details><summary>学习档案 · 错题与复习</summary>
+<p>本学科累计 {{p.turns.length}} 轮问答，{{p.history.filter(x=>!x.stopped).length}} 次交卷。单题结果仅对应当时节点。</p>
+<p v-if="p.phase!=='已停止'&&review(p).length">建议复习 · {{review(p).join('、')}}（未设提醒）</p>
+<label>个人学习记忆（仅本机）<textarea class="textarea" :value="p.memory" @change="update(x=>x.memory=($event.target as HTMLTextAreaElement).value)"/></label>
+<details v-for="h in [...p.history].reverse()" class="panel"><summary>{{new Date(h.ended).toLocaleDateString()}} · {{h.node}} · {{h.marks[0]}}</summary>
+<p>{{h.questions[0].prompt}}</p><p>原答 {{h.answers[0]||'未答'}} · {{h.independent?'无提示声明':'辅助或未确认'}} · {{h.novel?'新题声明':'新颖性未确认'}}</p>
+<p v-if="!h.stopped">{{h.questions[0].why}} · {{h.questions[0].key}}</p></details>
+<details v-for="t in p.turns"><summary>{{t.node}} · {{t.ask}}</summary><article>{{t.reply}}</article></details>
+</details></div></template>
