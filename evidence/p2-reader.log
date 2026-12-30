@@ -1,0 +1,18 @@
+
+> e2e
+> playwright test library.spec --timeout 18000
+
+[WebServer] (node:29476) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:29529) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 3 tests using 1 worker
+
+(node:29679) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 e2e/library.spec.ts:2:1 › Markdown 持久化、跨章、笔记、不执行标签 (2.7s)
+  ✓  2 e2e/library.spec.ts:28:1 › 真实文本 PDF 及空白 PDF (1.8s)
+  ✓  3 e2e/library.spec.ts:51:1 › 原版 PDF 渲染图形、翻页、搜索、笔记及重开 (4.3s)
+
+  3 passed (11.7s)

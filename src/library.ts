@@ -15,15 +15,18 @@ export const book = z.strictObject({
 });
 export type Book = z.infer<typeof book>;
 export const indexKey = (id: string) => id + '.text';
+export async function openPdf(data: Blob, textOnly = false) {
+  const pdf = await import('pdfjs-dist');
+  pdf.GlobalWorkerOptions.workerSrc = worker;
+  return pdf.getDocument({
+    data: new Uint8Array(await data.arrayBuffer()),
+    useWorkerFetch: false,
+    disableFontFace: textOnly,
+  });
+}
 export async function extract(title: string, data: Blob) {
   if (/\.pdf$/i.test(title)) {
-    const pdf = await import('pdfjs-dist');
-    pdf.GlobalWorkerOptions.workerSrc = worker;
-    const task = pdf.getDocument({
-      data: new Uint8Array(await data.arrayBuffer()),
-      useWorkerFetch: false,
-      disableFontFace: true,
-    });
+    const task = await openPdf(data, true);
     try {
       const doc = await task.promise,
         pages: string[] = [];

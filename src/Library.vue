@@ -4,6 +4,7 @@ import { computed, ref, watch } from 'vue';
 import { change, state as s, file } from './store';
 import { extract, indexKey, type Book } from './library';
 import { uuid } from './model';
+import PdfPage from './PdfPage.vue';
 import Modal from './Modal.vue';
 const props = defineProps<{ subject: string }>();
 const emit = defineEmits<{ cite: [text: string] }>();
@@ -22,7 +23,15 @@ const text = computed(() => pages.value[current.value?.pos ?? 0] || '');
 const matches = computed(() =>
   pages.value.flatMap((p, i) => (term.value && p.includes(term.value) ? [i] : [])),
 );
-watch(text, () => {
+const facsimile = ref(false),
+  pdfCount = ref(0);
+const count = computed(() => pages.value.length || pdfCount.value);
+function loaded(n: number) {
+  pdfCount.value = n;
+  const book = current.value;
+  if (book && book.pos >= n) void update(book.id, (x) => (x.pos = 0));
+}
+watch([opened, () => current.value?.pos], () => {
   quote.value = '';
   note.value = '';
 });
@@ -96,7 +105,9 @@ async function index(b: Book) {
 }
 async function read(b: Book) {
   try {
-    pages.value = JSON.parse(await (await file(indexKey(b.id))).text());
+    pdfCount.value = 0;
+    facsimile.value = b.status !== '已索引';
+    pages.value = facsimile.value ? [] : JSON.parse(await (await file(indexKey(b.id))).text());
     term.value = '';
     opened.value = b.id;
   } catch {
@@ -169,6 +180,14 @@ function cite(b: Book) {
       </small>
       <button v-if="b.status === '已索引'" class="chip active" @click="read(b)">阅读</button>
       <button v-else class="chip" :disabled="busy" @click="index(b)">重试解析</button>
+      <button
+        v-if="/\.pdf$/i.test(b.title) && b.status !== '已索引'"
+        class="chip"
+        :disabled="busy"
+        @click="read(b)"
+      >
+        查看原版
+      </button>
       <button class="chip" @click="original(b)">取回原件</button>
       <button class="text-btn" :disabled="busy" @click="remove(b.id)">删除</button>
     </div>
@@ -181,15 +200,40 @@ function cite(b: Book) {
       pages = [];
     "
   >
+    <div class="line" v-if="/\.pdf$/i.test(current.title)">
+      <template v-if="pages.length">
+        <button
+          class="chip"
+          :aria-pressed="!facsimile"
+          :class="{ active: !facsimile }"
+          @click="facsimile = false"
+        >
+          文本模式
+        </button>
+        <button
+          class="chip"
+          :aria-pressed="facsimile"
+          :class="{ active: facsimile }"
+          @click="facsimile = true"
+        >
+          原版模式
+        </button>
+        <small>公式与图表请核对原版。划线和引用请切换到文本模式。</small>
+      </template>
+      <small v-else>无正文索引，仅查看原件。</small>
+    </div>
     <select
+      v-if="count"
       class="select"
       aria-label="页或段"
       :value="current.pos"
       @change="update(current.id, (b) => (b.pos = Number(($event.target as HTMLSelectElement).value)))"
     >
-      <option v-for="(ch, i) in current.chapters" :value="i">{{ ch }}</option>
+      <option v-for="i in count" :value="i - 1">
+        {{ current.chapters[i - 1] || '第 ' + i + ' 页' }}
+      </option>
     </select>
-    <div class="line">
+    <div class="line" v-if="pages.length">
       <input class="input" placeholder="查找正文" v-model="term" />
       <small v-if="term">{{ matches.length }} 处匹配页</small>
       <button
@@ -200,7 +244,16 @@ function cite(b: Book) {
         {{ i + 1 }}
       </button>
     </div>
+    <PdfPage
+      v-if="facsimile"
+      :key="current.id"
+      :id="current.id"
+      :pos="current.pos"
+      @loaded="loaded"
+      @jump="(page) => update(current!.id, (b) => (b.pos = page))"
+    />
     <article
+      v-else
       ref="body"
       style="max-height: 42dvh; overflow: auto; user-select: text"
       :key="current.pos"
@@ -215,31 +268,33 @@ function cite(b: Book) {
       </button>
       <button
         class="chip"
-        :disabled="current.pos + 1 >= pages.length"
+        :disabled="current.pos + 1 >= count"
         @click="update(current.id, (b) => b.pos++)"
       >
         下一页
       </button>
-      <button class="chip" @click="mark">选取划线</button>
-      <button class="chip" v-if="text.trim()" @click="cite(current)">引用至提问</button>
+      <button class="chip" v-if="!facsimile" @click="mark">选取划线</button>
+      <button class="chip" v-if="!facsimile && text.trim()" @click="cite(current)">引用至提问</button>
     </div>
-    <mark>{{ quote }}</mark>
-    <textarea class="textarea" placeholder="本页笔记" v-model="note" />
-    <button class="text-btn" :disabled="!quote && !note" @click="annotate(current)">
-      保存划线或笔记
-    </button>
-    <div v-for="n in current.notes" class="line">
-      <button class="chip" @click="update(current.id, (b) => (b.pos = n.page))">
-        第 {{ n.page + 1 }} 页
+    <template v-if="count">
+      <mark>{{ quote }}</mark>
+      <textarea class="textarea" placeholder="本页笔记" v-model="note" />
+      <button class="text-btn" :disabled="!quote && !note" @click="annotate(current)">
+        保存划线或笔记
       </button>
-      <mark>{{ n.quote }}</mark>
-      {{ n.text }}
-      <button
-        class="text-btn"
-        @click="update(current.id, (b) => (b.notes = b.notes.filter((a) => a.id !== n.id)))"
-      >
-        移除
-      </button>
-    </div>
+      <div v-for="n in current.notes" class="line">
+        <button class="chip" @click="update(current.id, (b) => (b.pos = n.page))">
+          第 {{ n.page + 1 }} 页
+        </button>
+        <mark>{{ n.quote }}</mark>
+        <span>{{ n.text }}</span>
+        <button
+          class="text-btn"
+          @click="update(current.id, (b) => (b.notes = b.notes.filter((a) => a.id !== n.id)))"
+        >
+          移除
+        </button>
+      </div>
+    </template>
   </Modal>
 </template>
