@@ -110,6 +110,7 @@ watch(
   (next, old) => {
     if (!next && old) {
       go('study', old.subject);
+      nextTick(() => tutor.value?.resume(true));
     }
   },
 );
@@ -169,6 +170,11 @@ function add() {
   edit.value = { id: uuid(), name: '', category: '其他', cover: 0, recent: 0 };
 }
 const picker = ref<InstanceType<typeof Library>>();
+const tutor = ref<InstanceType<typeof Tutor>>();
+function resume(id: string) {
+  openSubject(id);
+  nextTick(() => tutor.value?.resume());
+}
 const action = computed(
   () =>
     ({
@@ -275,7 +281,7 @@ async function remove() {
           <button
             v-if="last && lastProfile && !sub && (tab === 'today' || tab === 'study')"
             class="resume-card"
-            @click="openSubject(last.id)"
+            @click="resume(last.id)"
           >
             <div
               class="resume-cover"
@@ -296,7 +302,7 @@ async function remove() {
             :today="tab === 'today'"
             @go="go('schedule')"
           >
-            <Planner @start="openSubject" @learn="go('study')" @schedule="go('schedule')" />
+            <Planner @start="resume" @learn="go('study')" @schedule="go('schedule')" />
           </Schedule>
           <section v-if="tab === 'settings'" class="settings-grid-desktop">
             <div>
@@ -395,6 +401,7 @@ async function remove() {
           <section v-if="sub">
             <Library ref="picker" :key="sub.id" :subject="sub.id" @cite="citation = $event" />
             <Tutor
+              ref="tutor"
               :key="'tutor-' + sub.id"
               :sub="sub"
               :citation="citation"

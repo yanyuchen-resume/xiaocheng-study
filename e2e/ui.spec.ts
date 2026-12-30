@@ -24,6 +24,7 @@ for (const width of [390, 1280])
     await p.getByText('跳过，先用本地功能').click();
     for (const name of ['today', 'schedule', 'study', 'settings']) {
       await p.click('#nav-' + name);
+      await expect(p.locator('main')).toHaveCount(1);
       await expect(p).toHaveScreenshot(width + '-' + name + '.png', { animations: 'disabled' });
     }
   });
@@ -39,6 +40,7 @@ test('窄屏导航、系统外观与横向溢出', async ({ page: p }) => {
   }
   for (const name of ['today', 'study', 'schedule', 'settings']) {
     await p.click('#nav-' + name);
+    await expect(p.locator('main')).toHaveCount(1);
     expect(await p.locator('main').evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(
       1,
     );

@@ -22,9 +22,9 @@ computing gzip size...
 dist/index.html                              1.26 kB │ gzip:   0.66 kB
 dist/assets/pdf.worker.min-CIqJB0yW.mjs  1,271.92 kB
 dist/assets/index-DE5DeoT-.css              54.99 kB │ gzip:  11.77 kB
-dist/assets/index-rspzOiHj.js              337.60 kB │ gzip: 120.31 kB
+dist/assets/index-CelB_sx_.js              337.90 kB │ gzip: 120.44 kB
 dist/assets/pdf-CSBJaSV9.js                450.84 kB │ gzip: 135.42 kB
-✓ built in 3.29s
+✓ built in 3.39s
 Note: src/com/yanyuchen/xiaochengstudy/MainActivity.java uses or overrides a deprecated API.
 Note: Recompile with -Xlint:deprecation for details.
 Verifies
@@ -47,7 +47,7 @@ package: name='com.yanyuchen.xiaochengstudy' versionCode='4' versionName='0.1.0-
 sdkVersion:'24'
 targetSdkVersion:'34'
 uses-permission: name='android.permission.INTERNET'
-e778ae679dc6076c2a5f3c6e25c60a7c320ded1171611d7f641f6ca6c6772eab  android/build/xiaocheng-study-preview-4.apk
+cdb646c34754523206e7aea1f4b26481402c86761442bd003d1d3221a0ba81e2  android/build/xiaocheng-study-preview-4.apk
 PASS embedded asset count and exact bytes 14
 
 > test
@@ -59,8 +59,8 @@ PASS embedded asset count and exact bytes 14
 
  Test Files  9 passed (9)
       Tests  54 passed (54)
-   Start at  22:57:42
-   Duration  1.69s (transform 1.54s, setup 0ms, import 4.16s, tests 476ms, environment 4ms)
+   Start at  23:00:33
+   Duration  1.25s (transform 1.11s, setup 0ms, import 2.87s, tests 421ms, environment 4ms)
 
 PASS browser to local Python, fixed zhipu upstream mock, streaming and usage
 PASS browser to local Python, fixed silicon upstream mock, streaming and usage

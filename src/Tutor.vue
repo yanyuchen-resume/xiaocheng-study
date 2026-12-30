@@ -289,6 +289,10 @@ const options = [
   ['复习巩固', '回看错题和需要复习的内容', 'brain'],
 ] as const;
 const path = ref<Path>();
+const feedback = ref<HTMLElement>();
+defineExpose({
+  resume: (result = false) => jump(result && feedback.value ? feedback.value : desk.value),
+});
 const records = ref<HTMLDetailsElement>(),
   desk = ref<HTMLElement>(),
   advanced = ref<HTMLDetailsElement>();
@@ -736,7 +740,13 @@ watch(
       </div>
 
       <p role="alert" v-if="error">{{ error }}</p>
-      <div role="status" class="feedback" v-if="recent && !recent.stopped && recent.node === f?.node">
+      <div
+        ref="feedback"
+        tabindex="-1"
+        role="status"
+        class="feedback"
+        v-if="recent && !recent.stopped && recent.node === f?.node"
+      >
         <strong>
           最近一次测试 · {{ recent.independent ? '独立声明' : '辅助或未确认' }} · {{ recent.marks[0] }}
           {{ recent.marks[0] === '无效' ? '' : recent.marks[0] === '正确' ? '1/1' : '0/1' }}

@@ -57,6 +57,7 @@ test('首次使用 · 设学期、排课、考试、资料、复习、错题、�
   await p.getByLabel('原始作答').fill('0');
   await click(p, '交卷');
   await expect(p.locator('.feedback')).toContainText('错误');
+  await expect(p.locator('.feedback')).toBeInViewport();
   await click(p, '复习巩固');
   await expect(p.getByText(/次交卷/)).toBeVisible();
   await p.reload();
