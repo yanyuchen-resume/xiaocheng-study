@@ -70,6 +70,7 @@ export const profile = z.strictObject({
   phase: z.enum(['学习', '收尾', '已停止']),
   goal: str,
   memory: str,
+  budget: z.int().min(1024).max(16384).optional(),
   scope: scope.array(),
   focus: id.optional(),
   fatigue: z.boolean(),
@@ -87,6 +88,8 @@ export const profile = z.strictObject({
       tokens: z.int().optional(),
       drill: generated.extend({ answer: str.optional(), completed: positive.optional() }).optional(),
       explained: z.boolean().optional(),
+      unresolved: z.boolean().optional(),
+      support: str.optional(),
     })
     .array(),
 });
@@ -147,7 +150,7 @@ export function script(p: Profile, name: string, drill = false) {
         : /政治经济/.test(name)
           ? '核对题册题号，区分理论和现实，保留原答案并标明冲突。'
           : '',
-    '以下为用户设置数据：' + JSON.stringify({ name, mode: p.mode, node: f?.node, goal: p.goal }),
+    '学习模式为' + p.mode + '，目标、学科和范围以本轮数据为准。',
   ].join('\n');
 }
 export function wrong(p: Profile) {

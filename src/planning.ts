@@ -16,10 +16,8 @@ export const plan = z
   })
   .refine((p) => p.start < p.end);
 export type Plan = z.infer<typeof plan>;
-export function review(p: Profile) {
-  const last = p.history
-    .filter((x) => !x.stopped && x.node === focus(p)?.node && !x.marks.includes('无效'))
-    .at(-1);
+export function review(p: Profile, n = focus(p)?.node) {
+  const last = p.history.filter((x) => !x.stopped && x.node === n && !x.marks.includes('无效')).at(-1);
   return last
     ? (last.marks.includes('错误') ? [0, 1, 3, 7] : [1, 3, 7]).map((n) =>
         add(localDate(new Date(last.ended)), n),

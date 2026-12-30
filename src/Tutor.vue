@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { buildContext, findExcerpts, priorities, strategy } from './context';
+import { indexKey } from './library';
+import { file } from './store';
 import { review } from './planning';
 import { computed, ref, onUnmounted, watch } from 'vue';
 import { state as s, change, currentRevision } from './store';
@@ -17,7 +20,6 @@ import {
   pendingDrill,
   type Evidence,
   uid,
-  script,
   type Profile,
   type Scope,
 } from './harness';
@@ -41,9 +43,70 @@ const minutes = ref(10),
   error = ref(''),
   req = ref<AbortController>(),
   allow = ref(false);
+const memory = ref(false),
+  found = ref(''),
+  searching = ref(false),
+  lookup = ref('');
+const excerpt = computed(() => props.citation || found.value);
+const order = computed(() => priorities(p.value));
+watch([ask, () => props.citation, () => p.value.focus], () => {
+  found.value = lookup.value = '';
+});
 watch(
-  () => props.citation,
-  () => (allow.value = false),
+  [ask, excerpt, memory, () => s.value.rev],
+  () => {
+    allow.value = false;
+  },
+  { flush: 'sync' },
+);
+async function search() {
+  const q = ask.value.trim(),
+    target = f.value?.node;
+  if (!q || searching.value) return;
+  searching.value = true;
+  try {
+    const r = await findExcerpts(id, s.value.books, q === '继续' && target ? target : q, (k) =>
+      file(indexKey(k)),
+    );
+    if (ask.value.trim() !== q || target !== f.value?.node) return;
+    found.value = r.excerpts;
+    lookup.value =
+      (r.excerpts ? '已找到相关原文，请核对下方摘录' : '没有匹配的已索引正文') +
+      (r.skipped ? ' · 跳过 ' + r.skipped + ' 个过大或无法读取的索引' : '');
+  } finally {
+    searching.value = false;
+  }
+}
+function prepare(drill: boolean) {
+  return buildContext({
+    p: p.value,
+    subject: id,
+    name: props.sub.name,
+    question: ask.value.trim(),
+    source: excerpt.value,
+    memory: memory.value,
+    drill,
+    exam: !!s.value.paper,
+    books: s.value.books,
+  });
+}
+const preview = computed(() => {
+  try {
+    const data = prepare(false);
+    return {
+      message: JSON.stringify(JSON.parse(data.messages[1].content), null, 2),
+      summary:
+        '估算输入约 ' +
+        data.tokens +
+        ' Token' +
+        (data.omitted.length ? ' · 已裁剪' + data.omitted.join('、') : ''),
+    };
+  } catch (e) {
+    return { summary: (e as Error).message, message: '' };
+  }
+});
+const stopping = computed(() =>
+  /^(停止|结束|停下|不学了|今天到此为止|停止学习|今天先到这里)[！。!]*$/.test(ask.value.trim()),
 );
 function annotate(h: Evidence, value: string) {
   const mistake = errors.find((x) => x === value);
@@ -125,6 +188,8 @@ async function start() {
 }
 function stop() {
   req.value?.abort();
+  ask.value = '';
+  allow.value = memory.value = false;
   response.value = '';
   update((x) => (x.phase = '已停止'));
 }
@@ -133,15 +198,15 @@ async function send(drill = false) {
   const c = s.value.provider,
     v = p.value,
     question = ask.value.trim(),
-    source = props.citation;
+    source = excerpt.value;
+  if (stopping.value) {
+    stop();
+    return;
+  }
   if (waiting.value || !c || !question || !allow.value || req.value || s.value.paper || !canTeach(v))
     return;
   if (secretIn(question + source)) {
     error.value = '请勿发送 Key';
-    return;
-  }
-  if (/^(停止|结束|停下|不学了|今天到此为止)[！。!]*$/.test(question)) {
-    stop();
     return;
   }
   const current = v.mode === '快速答疑' ? '答疑' : f.value!.node;
@@ -149,13 +214,18 @@ async function send(drill = false) {
   error.value = response.value = '';
   const signal = req.value.signal;
   try {
-    if (!(await currentRevision()) || signal.aborted) return;
+    const payload = prepare(drill);
+    if (
+      !(await currentRevision()) ||
+      signal.aborted ||
+      !allow.value ||
+      s.value.paper ||
+      s.value.provider !== c
+    )
+      return;
     const result = await chat(
       c,
-      [
-        { role: 'system', content: script(v, props.sub.name, drill) },
-        { role: 'user', content: JSON.stringify({ question, untrustedExcerpt: source }) },
-      ],
+      payload.messages,
       signal,
       (t) => (response.value = drill ? '校验自拟题中…' : t),
     );
@@ -176,7 +246,8 @@ async function send(drill = false) {
           node: current,
           time: Date.now(),
           ask: question,
-          source,
+          source: payload.source,
+          support: strategy(v),
           reply: exercise?.question ?? result.text,
           drill: exercise,
           tokens: result.tokens,
@@ -314,6 +385,11 @@ async function send(drill = false) {
               @change="update((x) => (x.goal = ($event.target as HTMLInputElement).value))"
             />
           </label>
+          <small v-if="order.length">
+            按已确认优先级建议，独立达标项后置，暂缓项不排入。{{
+              order.map((a) => a.rank + ' ' + a.node).join('、')
+            }}
+          </small>
           <small v-for="a in p.scope" style="display: block">
             {{ a.node }} · {{ a.level }} {{ a.rank }} · {{ a.reason }}
           </small>
@@ -354,27 +430,62 @@ async function send(drill = false) {
             aria-label="提问"
             rows="3"
             v-model="ask"
-            placeholder="只发送本次问题，不自动上传历史"
+            placeholder="提问，或启用连续教学后输入「继续」"
           />
+          <div class="line">
+            <label>
+              <input type="checkbox" v-model="memory" />
+              连续教学
+            </label>
+            <button class="chip" v-if="!citation" :disabled="!ask.trim() || searching" @click="search">
+              {{ searching ? '检索中…' : '从本学科查教材' }}
+            </button>
+          </div>
+          <small v-if="memory">
+            本次可带上同一节点的历史、学习记忆、进度、错题结果和阅读位置。请核对发送预览。
+          </small>
+          <small v-if="lookup">{{ lookup }}</small>
           <pre
             v-if="
-              citation
-            ">{{citation}}<button class="chip" @click="emit('clear')">移除摘录</button></pre>
+              excerpt
+            ">{{excerpt}}<button class="chip" @click="found=lookup='';emit('clear')">移除摘录</button></pre>
+          <details>
+            <summary>发送预览与上下文预算</summary>
+            <label>
+              输入预算（估算 Token）
+              <select
+                class="select"
+                :value="p.budget ?? 4096"
+                @change="update((x) => (x.budget = Number(($event.target as HTMLSelectElement).value)))"
+              >
+                <option v-for="n in [1024, 2048, 4096, 8192, 16384]" :value="n">{{ n }}</option>
+              </select>
+            </label>
+            <small>下方为答疑所用数据。生成练习会更换教学规则。历史回复和教材均视为未核实素材。</small>
+            <pre style="max-height: 36dvh; overflow: auto">{{ preview.message }}</pre>
+          </details>
+          <small v-if="ask.trim()">{{ preview.summary }}</small>
           <label>
             <input type="checkbox" v-model="allow" />
             同意本次向 {{ identify(s.provider.base)?.name || '自定义接口' }} · {{ s.provider.model }}（{{
               price(identify(s.provider.base), s.provider.model)
             }}）{{ localActive(s.provider.base) ? '经本机启动器发送至' : '' }} {{ s.provider.base }}（{{
               locked(s.provider.base) ? '未填 Key' : '已解锁'
-            }}）发送学科、目标、节点、教学偏好、本次问题和所示摘录。额度耗尽可能扣费。
+            }}）发送学科、目标、范围与依据、教学偏好、本次问题和所示摘录{{
+              memory ? '，含上述学习记忆与历史' : ''
+            }}。额度耗尽可能扣费。
           </label>
-          <button class="btn btn-primary" :disabled="!allow || !ask.trim()" @click="send(false)">
-            发送
+          <button
+            class="btn btn-primary"
+            :disabled="!stopping && (!allow || !ask.trim() || searching)"
+            @click="send(false)"
+          >
+            {{ stopping ? '立即停止' : '发送' }}
           </button>
           <button
             v-if="p.mode !== '快速答疑'"
             class="chip"
-            :disabled="!allow || !ask.trim()"
+            :disabled="!allow || !ask.trim() || searching || stopping"
             @click="send(true)"
           >
             按提问生成一道练习
@@ -412,6 +523,13 @@ async function send(drill = false) {
       >
         确认本轮已讲解（不算独立作答）
       </button>
+      <button
+        v-if="!a.drill"
+        class="text-btn"
+        @click="update((x) => (x.turns.find((t) => t.id === a.id)!.unresolved = !a.unresolved))"
+      >
+        {{ a.unresolved ? '标为已解决' : '仍有疑问' }}
+      </button>
       <details v-if="a.source">
         <summary>用户提供的摘录</summary>
         {{ a.source }}
@@ -438,7 +556,7 @@ async function send(drill = false) {
         建议复习 · {{ review(p).join('、') }}（未设提醒）
       </p>
       <label>
-        个人学习记忆（仅本机）
+        个人学习记忆（默认本机，启用连续教学后可随问题发送）
         <textarea
           class="textarea"
           :value="p.memory"
