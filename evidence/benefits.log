@@ -1,0 +1,25 @@
+
+> e2e
+> playwright test byok.spec --timeout 25000
+
+[WebServer] (node:26704) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:26735) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 10 tests using 1 worker
+
+(node:26773) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 e2e/byok.spec.ts:31:3 › 首次引导与官方步骤，跳过后可从设置重入 360 (1.4s)
+  ✓   2 e2e/byok.spec.ts:31:3 › 首次引导与官方步骤，跳过后可从设置重入 1280 (1.2s)
+  ✓   3 e2e/byok.spec.ts:65:1 › 跨年过期活动停止推荐，核验过期不展示免费标价 (284ms)
+  ✓   4 e2e/byok.spec.ts:74:1 › 四家 P0 仅按授权请求，失败保留旧连接，跨模型不改档案，刷新锁定 (4.2s)
+  ✓   5 e2e/byok.spec.ts:186:1 › 取消和更改地址不会保存或串用旧凭据 (496ms)
+  ✓   6 e2e/byok.spec.ts:210:3 › 已有档案在设置直接查看大学生权益并返回 320 (945ms)
+  ✓   7 e2e/byok.spec.ts:210:3 › 已有档案在设置直接查看大学生权益并返回 390 (991ms)
+  ✓   8 e2e/byok.spec.ts:210:3 › 已有档案在设置直接查看大学生权益并返回 1280 (930ms)
+  ✓   9 e2e/byok.spec.ts:245:1 › 学生页只强调有效的抵扣金，未确认的七家可展开 (528ms)
+  ✓  10 e2e/byok.spec.ts:263:1 › 学生权益过复核期无领取链接 (263ms)
+
+  10 passed (15.5s)

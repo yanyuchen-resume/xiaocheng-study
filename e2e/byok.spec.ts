@@ -106,13 +106,11 @@ test('四家 P0 仅按授权请求，失败保留旧连接，跨模型不改档�
   expect(calls).toHaveLength(1);
   await p.getByRole('button', { name: '开始学习' }).click();
   await p.getByText('会计学原理').click();
-  await p
-    .getByLabel('导入资料')
-    .setInputFiles({
-      name: '自拟案例.md',
-      mimeType: 'text/plain',
-      buffer: Buffer.from('本地保留的案例'),
-    });
+  await p.getByLabel('导入资料').setInputFiles({
+    name: '自拟案例.md',
+    mimeType: 'text/plain',
+    buffer: Buffer.from('本地保留的案例'),
+  });
   await p.getByText('阅读', { exact: true }).waitFor();
   await p.getByLabel('依据或调整理由').fill('自拟');
   await p.getByText('确认范围', { exact: true }).click();
@@ -244,3 +242,28 @@ for (const width of [320, 390, 1280]) {
     expect(await archive(p)).toEqual(before);
   });
 }
+test('学生页只强调有效的抵扣金，未确认的七家可展开', async ({ page: p }) => {
+  await p.setViewportSize({ width: 390, height: 844 });
+  await first(p);
+  await p.getByText('我是大学生').click();
+  await expect(p.getByText('300 元学生抵扣金')).toBeVisible();
+  await expect(p.getByRole('link', { name: /去官网领取/ })).toHaveAttribute(
+    'href',
+    'https://university.aliyun.com/',
+  );
+  await expect(p.getByText('查看无需学生认证的方案')).toBeInViewport();
+  await expect(p.getByText('智谱 AI')).toBeHidden();
+  await fits(p);
+  await expect(p).toHaveScreenshot('student-claim.png', { animations: 'disabled' });
+  await p.getByText(/其他 7 家/).click();
+  await expect(p.locator('details .choice')).toHaveCount(7);
+  await p.getByText('智谱 AI').click();
+  await expect(p.getByText(/此项未列为可用权益/)).toBeVisible();
+});
+test('学生权益过复核期无领取链接', async ({ page: p }) => {
+  await p.clock.setFixedTime('2027-02-01T03:00:00Z');
+  await p.goto('/');
+  await p.getByText('我是大学生').click();
+  await expect(p.getByText(/目前暂无已核实/)).toBeVisible();
+  await expect(p.getByText(/去官网领取/)).toHaveCount(0);
+});

@@ -18,8 +18,8 @@ import ProviderForm from './Provider.vue';
 const props = defineProps<{ studentEntry?: boolean }>();
 const emit = defineEmits<{ close: []; learn: [] }>();
 const paths = [
-  { id: 'student', title: '我是大学生', desc: '查学生权益，按步骤领取抵扣金', icon: 'book' },
-  { id: 'free', title: '我想使用免费模型', desc: '免学生认证，查免费型号和新人额度', icon: 'spark' },
+  { id: 'student', title: '我是大学生', desc: '领取学生专属权益，抵扣 AI 学习费用', icon: 'book' },
+  { id: 'free', title: '我想使用免费模型', desc: '无需学生认证，体验免费模型', icon: 'spark' },
   { id: 'key', title: '我已有 API Key', desc: '选择服务商，粘贴密钥并测试连接', icon: 'key' },
 ] as const;
 const route = ref<'student' | 'free' | 'key' | 'home'>(props.studentEntry ? 'student' : 'home');
@@ -43,6 +43,12 @@ function score(p: Provider, b: Benefit) {
   return (
     (!eligible(b, today.value) ? 10 : 0) + (!p.base ? 3 : 0) + (b.type === 'new_user_quota' ? 1 : 0)
   );
+}
+const featured = computed(() => choices.value.filter(({ b }) => eligible(b, today.value)));
+const others = computed(() => choices.value.filter(({ b }) => !eligible(b, today.value)));
+function showGuide(p: Provider, b: Benefit) {
+  detail.value = { p, b };
+  top();
 }
 const selected = computed(() => detail.value?.p);
 const current = computed(() => detail.value?.b);
@@ -88,7 +94,7 @@ const preset = computed(
     <section class="stack" v-if="route === 'home'">
       <img :src="'./icon.svg'" alt="" width="76" height="76" />
       <h1 ref="heading" tabindex="-1">欢迎使用小城 Study</h1>
-      <p>选择你的 AI 学习引擎。</p>
+      <p>选择你的 AI 学习方式。</p>
       <button
         v-for="item in paths"
         :key="item.id"
@@ -176,60 +182,130 @@ const preset = computed(
       <h1 ref="heading" tabindex="-1">
         {{ route === 'student' ? '大学生权益' : '免费模型与新人额度' }}
       </h1>
-      <p>
-        {{
-          route === 'student'
-            ? '学生认证只在厂商官网完成，小城不收集学籍。'
-            : '当前标价免费不保证永久。新人额度有期限，用完可能扣费，请先查费用设置。'
-        }}
-      </p>
-      <small>官方资料核验于 {{ checked }} · 登录后以你的账号为准</small>
-      <template v-for="({ p, b }, index) in choices">
-        <h2 v-if="!eligible(b, today) && (!index || eligible(choices[index - 1].b, today))">
-          未列为可用权益
-        </h2>
+      <template v-if="route === 'student'">
+        <p>学生认证只在厂商官网完成，小城不收集学籍。</p>
+        <section class="offer stack" v-for="{ p, b } in featured" :key="p.id">
+          <button class="offer-title" @click="showGuide(p, b)">
+            <strong>{{ p.name }}</strong>
+            <span v-if="b.credit">
+              <b>{{ b.credit.yuan }}</b>
+              元学生抵扣金
+            </span>
+          </button>
+          <div>{{ b.eligibility }}。{{ b.validUntil ? '申请截至 ' + b.validUntil + '。' : '' }}</div>
+          <small>{{ b.credit?.terms || b.description }}</small>
+          <a
+            v-if="b.claim"
+            class="btn btn-primary"
+            :href="b.claim"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            去官网领取 ↗
+          </a>
+          <button class="chip" @click="showGuide(p, b)">查看认证与接入步骤</button>
+        </section>
+        <p v-if="!featured.length">目前暂无已核实的学生抵扣方案，可以先看看免费模型。</p>
         <button
           class="choice"
           @click="
-            detail = { p, b };
+            route = 'free';
             top();
           "
         >
-          <span>
-            <strong>{{ p.name }}</strong>
-            <small>
-              {{ status(b, today) }}{{ p.base ? '' : ' · 仅指南'
-              }}{{ b.validUntil ? ' · 截至 ' + b.validUntil : '' }}
-            </small>
-            <small>
-              {{
-                eligible(b, today)
-                  ? b.model || b.eligibility
-                  : status(b, today) === '已过期'
-                    ? '已停止推荐'
-                    : b.verified && b.type !== 'product_only'
-                      ? '请先查看厂商规则'
-                      : b.description
-              }}
-            </small>
-          </span>
+          <strong>查看无需学生认证的方案</strong>
           <span v-html="ICONS.chevron" />
         </button>
+        <small>官方资料核验于 {{ checked }} · 领取资格和额度以本人账号为准</small>
+        <details v-if="others.length">
+          <summary>其他 {{ others.length }} 家服务商 · 暂无已核实的学生额度</summary>
+          <button v-for="{ p, b } in others" :key="p.id" class="choice" @click="showGuide(p, b)">
+            <span>
+              <strong>{{ p.name }}</strong>
+              <small>{{ status(b, today) }}</small>
+            </span>
+            <span v-html="ICONS.chevron" />
+          </button>
+        </details>
       </template>
-      <button
-        v-if="route === 'student'"
-        class="chip"
-        @click="
-          route = 'free';
-          top();
-        "
-      >
-        查看无需学生认证的方案
-      </button>
+      <template v-else>
+        <p>当前标价免费不保证永久。新人额度有期限，用完可能扣费，请先查费用设置。</p>
+        <small>官方资料核验于 {{ checked }} · 登录后以你的账号为准</small>
+        <template v-for="({ p, b }, index) in choices">
+          <h2 v-if="!eligible(b, today) && (!index || eligible(choices[index - 1].b, today))">
+            未列为可用权益
+          </h2>
+          <button
+            class="choice"
+            @click="
+              detail = { p, b };
+              top();
+            "
+          >
+            <span>
+              <strong>{{ p.name }}</strong>
+              <small>
+                {{ status(b, today) }}{{ p.base ? '' : ' · 仅指南'
+                }}{{ b.validUntil ? ' · 截至 ' + b.validUntil : '' }}
+              </small>
+              <small>
+                {{
+                  eligible(b, today)
+                    ? b.model || b.eligibility
+                    : status(b, today) === '已过期'
+                      ? '已停止推荐'
+                      : b.verified && b.type !== 'product_only'
+                        ? '请先查看厂商规则'
+                        : b.description
+                }}
+              </small>
+            </span>
+            <span v-html="ICONS.chevron" />
+          </button>
+        </template>
+      </template>
     </section>
   </main>
 </template>
 <style scoped>
+.offer {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  font-size: 15px;
+}
+.offer-title {
+  display: grid;
+  gap: 6px;
+  text-align: left;
+  color: inherit;
+  font-size: 17px;
+}
+.offer-title b {
+  font-size: 44px;
+  line-height: 1.15;
+  letter-spacing: -0.04em;
+}
+.offer small {
+  color: inherit;
+  font-size: 14px;
+}
+.offer a {
+  text-decoration: none;
+}
+.offer .chip {
+  justify-content: center;
+}
+summary {
+  cursor: pointer;
+  padding-block: 14px;
+  font-size: 14px;
+}
+details .choice {
+  margin-bottom: 8px;
+}
+
 h1,
 h2,
 ol,

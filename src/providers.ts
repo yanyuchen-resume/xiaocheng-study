@@ -15,6 +15,7 @@ export type Benefit = {
   description: string;
   source: string;
   claim?: string;
+  credit?: { yuan: number; terms: string };
   model?: string;
   validUntil?: string;
   duration?: 'current' | 'limited' | 'permanent';
@@ -73,6 +74,11 @@ export const catalog: Provider[] = [
     benefits: [
       {
         type: 'student_credit',
+        credit: {
+          yuan: 300,
+          terms:
+            '领取后一年内有效，可抵部分模型调用费。三方直供、已享折扣等费用不适用。请先确认抵扣范围和余额，超出部分可能扣费。',
+        },
         verified: true,
         validUntil: '2027-03-31',
         eligibility: '中国高校学生，需实名及学生验证，每日名额有限',
