@@ -242,7 +242,7 @@
       background-color: var(--bg);
       color: var(--text-primary);
       font-family: var(--font-family);
-      font-size: 15px;
+      font-size: 100%;
       line-height: 1.5;
       -webkit-font-smoothing: antialiased;
       overflow-x: hidden;
@@ -287,7 +287,7 @@
     /* Tab Views */
     .tab-view {
       display: none;
-      animation: fadeThrough 300ms var(--ease-emphasized-decelerate);
+
     }
     .tab-view.active {
       display: block;
@@ -2205,40 +2205,4 @@
       opacity: 0.9;
       padding-left: 0;
       border-left: none;
-    }
-
-
-    /* ===== 动效增强 ===== */
-    html.theme-fade *,
-    html.theme-fade *::before,
-    html.theme-fade *::after {
-      transition:
-        background-color 300ms var(--ease-standard),
-        color 300ms var(--ease-standard),
-        border-color 300ms var(--ease-standard),
-        fill 300ms var(--ease-standard),
-        stroke 300ms var(--ease-standard) !important;
-    }
-
-    /* ===== M3 ripple ===== */
-    .ripple-host { position: relative; overflow: hidden; }
-    .ripple {
-      position: absolute;
-      border-radius: 50%;
-      background: currentColor;
-      opacity: 0.12;
-      transform: scale(0);
-      pointer-events: none;
-      animation: rippleOut 420ms var(--ease-standard) forwards;
-    }
-    @keyframes rippleOut {
-      to { transform: scale(1); opacity: 0; }
-    }
-
-    /* Reduced Motion */
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after {
-        animation-duration: 0.01ms !important;
-        transition-duration: 0.01ms !important;
-      }
     }

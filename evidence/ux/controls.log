@@ -1,0 +1,50 @@
+
+> build
+> vue-tsc --noEmit && vite build && node build-sw.mjs
+
+vite v7.3.8 building client environment for production...
+transforming...
+node_modules/zod/v4/core/regexes.js (74:0): A comment
+
+"/** Anchors a pattern source. The interpolation lives here rather than at the call site because
+ * esbuild will not drop a `@__PURE__` call whose own argument interpolates a variable, but it
+ * will drop `anchor(dateSource)`. Keeping it inline pinned `date` into every bundle. */"
+
+in "node_modules/zod/v4/core/regexes.js" contains an annotation that Rollup cannot interpret due to the position of the comment. The comment will be removed to avoid issues.
+node_modules/zod/v4/core/util.js (400:0): A comment
+
+"// Wrapped in a `@__PURE__` IIFE: esbuild never tree-shakes a top-level initializer that contains a member access on `Number`, so the bare object literal survived into every bundle."
+
+in "node_modules/zod/v4/core/util.js" contains an annotation that Rollup cannot interpret due to the position of the comment. The comment will be removed to avoid issues.
+✓ 153 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                              1.20 kB │ gzip:   0.64 kB
+dist/assets/pdf.worker.min-CIqJB0yW.mjs  1,271.92 kB
+dist/assets/index-jTg8ULLi.css              48.91 kB │ gzip:  10.36 kB
+dist/assets/index-Bg6j7fmI.js              307.90 kB │ gzip: 108.97 kB
+dist/assets/pdf-CSBJaSV9.js                450.84 kB │ gzip: 135.42 kB
+✓ built in 2.86s
+
+> e2e
+> playwright test android.spec.ts library.spec.ts delivery.spec.ts
+
+[WebServer] (node:16155) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:16180) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 8 tests using 1 worker
+
+(node:16230) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 e2e/android.spec.ts:2:1 › Android 打包路径用模拟端口导出 ICS、原件和备份并恢复 (1.8s)
+  ✓  2 e2e/delivery.spec.ts:3:1 › 生产离线启动，TXT 和普通备份跨上下文恢复 (3.9s)
+  ✓  3 e2e/delivery.spec.ts:56:1 › Chromium 安装条件和静态缓存 (301ms)
+  ✓  4 e2e/delivery.spec.ts:74:1 › 仅清理测试上下文，确认词错误保留原件 (750ms)
+  ✓  5 e2e/delivery.spec.ts:108:1 › 缓存更新提示不打断正在进行的测试 (767ms)
+  ✓  6 e2e/library.spec.ts:2:1 › Markdown 持久化、跨章、笔记、不执行标签 (971ms)
+  ✓  7 e2e/library.spec.ts:28:1 › 真实文本 PDF 及空白 PDF (1.4s)
+  ✓  8 e2e/library.spec.ts:51:1 › 原版 PDF 渲染图形、翻页、搜索、笔记及重开 (1.9s)
+
+  8 passed (14.6s)

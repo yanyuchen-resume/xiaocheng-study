@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FilePicker from './FilePicker.vue';
 import { download } from './android';
 import { ref } from 'vue';
 import { pack, unpack } from './backup';
@@ -79,10 +80,7 @@ function clear() {
         备份含学习记录、原始文件与笔记，未加密。模型配置与 Key 不导出。请妥善保存，仅恢复自己的可信文件。
       </small>
       <button class="btn btn-primary" :disabled="busy" @click="backup">下载本地备份</button>
-      <label>
-        恢复 .study 备份
-        <input class="input" type="file" accept=".study" :disabled="busy" @change="restore" />
-      </label>
+      <FilePicker label="恢复 .study 备份" accept=".study" :disabled="busy" @pick="restore" />
       <small role="status">{{ busy ? '正在校验…' : status }}</small>
       <button class="text-btn" style="color: var(--danger)" :disabled="busy" @click="clear">
         清空本机数据

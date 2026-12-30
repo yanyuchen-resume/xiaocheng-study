@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { motion } from './motion';
 import { updateReady } from './updates';
 import { weekOf, localDate } from './schedule';
 import Data from './Data.vue';
@@ -308,6 +309,14 @@ async function remove() {
                   <option value="mist-blue">雾蓝</option>
                   <option value="soft-lavender">薰衣草</option>
                   <option value="warm-gray">暖灰</option>
+                </select>
+              </label>
+              <label class="settings-row">
+                动效
+                <select class="select" v-model="motion">
+                  <option value="standard">标准</option>
+                  <option value="simple">简洁</option>
+                  <option value="reduce">减少动态效果</option>
                 </select>
               </label>
             </div>

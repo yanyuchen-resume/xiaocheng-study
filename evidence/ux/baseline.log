@@ -1,0 +1,60 @@
+
+> test
+> vitest run tests
+
+
+ RUN  v4.1.12 /root/workspace/xiaocheng-study
+
+
+ Test Files  8 passed (8)
+      Tests  52 passed (52)
+   Start at  22:44:17
+   Duration  1.31s (transform 1.09s, setup 0ms, import 2.93s, tests 541ms, environment 3ms)
+
+
+> e2e
+> playwright test --timeout 25000
+
+[WebServer] (node:13238) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:13258) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 32 tests using 1 worker
+
+(node:13277) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 e2e/android.spec.ts:2:1 › Android 打包路径用模拟端口导出 ICS、原件和备份并恢复 (5.0s)
+  ✓   2 e2e/assessment.spec.ts:6:3 › 经济数学 交卷前隐藏解析，刷新保留声明 (1.2s)
+  ✓   3 e2e/assessment.spec.ts:6:3 › 政治经济学 交卷前隐藏解析，刷新保留声明 (1.2s)
+  ✓   4 e2e/byok.spec.ts:31:3 › 首次引导与官方步骤，跳过后可从设置重入 360 (1.3s)
+  ✓   5 e2e/byok.spec.ts:31:3 › 首次引导与官方步骤，跳过后可从设置重入 1280 (1.3s)
+  ✓   6 e2e/byok.spec.ts:65:1 › 跨年过期活动停止推荐，核验过期不展示免费标价 (309ms)
+  ✓   7 e2e/byok.spec.ts:74:1 › 四家 P0 仅按授权请求，失败保留旧连接，跨模型不改档案，刷新锁定 (4.2s)
+  ✓   8 e2e/byok.spec.ts:186:1 › 取消和更改地址不会保存或串用旧凭据 (472ms)
+  ✓   9 e2e/byok.spec.ts:210:3 › 已有档案在设置直接查看大学生权益并返回 320 (961ms)
+  ✓  10 e2e/byok.spec.ts:210:3 › 已有档案在设置直接查看大学生权益并返回 390 (952ms)
+  ✓  11 e2e/byok.spec.ts:210:3 › 已有档案在设置直接查看大学生权益并返回 1280 (997ms)
+  ✓  12 e2e/byok.spec.ts:245:1 › 学生页只强调有效的抵扣金，未确认的七家可展开 (405ms)
+  ✓  13 e2e/byok.spec.ts:263:1 › 学生权益过复核期无领取链接 (272ms)
+  ✓  14 e2e/context.spec.ts:2:1 › 重新进入后按次授权连续教学与教材，停止无需网络 (3.0s)
+  ✓  15 e2e/delivery.spec.ts:3:1 › 生产离线启动，TXT 和普通备份跨上下文恢复 (4.0s)
+  ✓  16 e2e/delivery.spec.ts:56:1 › Chromium 安装条件和静态缓存 (303ms)
+  ✓  17 e2e/delivery.spec.ts:74:1 › 仅清理测试上下文，确认词错误保留原件 (1.4s)
+  ✓  18 e2e/delivery.spec.ts:108:1 › 缓存更新提示不打断正在进行的测试 (1.0s)
+  ✓  19 e2e/icons.spec.ts:3:1 › 图标离线可用，品牌色、裁切安全区与单色透明层正确 (406ms)
+  ✓  20 e2e/library.spec.ts:2:1 › Markdown 持久化、跨章、笔记、不执行标签 (2.4s)
+  ✓  21 e2e/library.spec.ts:28:1 › 真实文本 PDF 及空白 PDF (1.9s)
+  ✓  22 e2e/library.spec.ts:51:1 › 原版 PDF 渲染图形、翻页、搜索、笔记及重开 (4.2s)
+  ✓  23 e2e/schedule.spec.ts:2:1 › 导入预览、重载和重复迁移 (3.3s)
+  ✓  24 e2e/schedule.spec.ts:23:1 › 确认学习计划并从历史恢复 (3.0s)
+  ✓  25 e2e/teach.spec.ts:2:1 › 独立考试重载保持、不显示答案、提交后证据 (1.1s)
+  ✓  26 e2e/teach.spec.ts:22:1 › 兼容接口协议夹具与最小上下文 (1.5s)
+  ✓  27 e2e/teach.spec.ts:49:1 › 独立考试隔离已打开的另一窗口，停止后不得续题 (1.4s)
+  ✓  28 e2e/teach.spec.ts:85:1 › 教材按次授权，练习冻结评分且不作独立证据 (3.4s)
+  ✓  29 e2e/ui.spec.ts:2:1 › 学科和主题跨刷新 (1.6s)
+  ✓  30 e2e/ui.spec.ts:20:3 › 四页视觉 390 (664ms)
+  ✓  31 e2e/ui.spec.ts:20:3 › 四页视觉 1280 (924ms)
+  ✓  32 e2e/ui.spec.ts:30:1 › 窄屏导航、系统外观与横向溢出 (636ms)
+
+  32 passed (58.1s)

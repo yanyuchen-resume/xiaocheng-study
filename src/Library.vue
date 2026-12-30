@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FilePicker from './FilePicker.vue';
 import { download } from './android';
 import { computed, ref, watch } from 'vue';
 import { change, state as s, file } from './store';
@@ -162,12 +163,12 @@ function cite(b: Book) {
         <option>题库</option>
         <option>考试范围</option>
       </select>
-      <input
-        aria-label="导入资料"
-        type="file"
-        :disabled="busy"
+      <FilePicker
+        label="导入资料"
+        hint="PDF、TXT 或 Markdown"
         accept=".pdf,.txt,.md,.markdown"
-        @change="importBook"
+        :disabled="busy"
+        @pick="importBook"
       />
     </div>
     <small role="status">{{ status || 'PDF · TXT · Markdown，文件仅保存在本机' }}</small>
