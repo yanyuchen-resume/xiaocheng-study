@@ -6,6 +6,7 @@ import { focus } from './harness';
 import Tutor from './Tutor.vue';
 import Exam from './Exam.vue';
 import Provider from './Provider.vue';
+import Guide from './Guide.vue';
 import Library from './Library.vue';
 import { indexKey } from './library';
 import Schedule from './Schedule.vue';
@@ -46,6 +47,25 @@ const tab = ref('today'),
   sort = ref('最近'),
   active = ref(''),
   edit = ref<Subject>();
+function firstVisit() {
+  if (s.value.rev || s.value.provider || s.value.paper) return false;
+  try {
+    return localStorage.getItem('xc-guide-v1') !== 'seen';
+  } catch {
+    return true;
+  }
+}
+const guide = ref(firstVisit());
+function leaveGuide(learn = false) {
+  try {
+    localStorage.setItem('xc-guide-v1', 'seen');
+  } catch {
+    /* IndexedDB still works without a preference */
+  }
+  guide.value = false;
+  if (learn) go('study');
+  window.scrollTo(0, 0);
+}
 const now = ref(new Date()),
   tick = setInterval(() => (now.value = new Date()), 15000);
 onUnmounted(() => clearInterval(tick));
@@ -165,6 +185,7 @@ async function remove() {
     </div>
   </main>
   <Exam v-else-if="s.paper" />
+  <Guide v-else-if="guide" @close="leaveGuide()" @learn="leaveGuide(true)" />
   <template v-else>
     <div class="app-shell">
       <main class="tab-view active" :key="tab">
@@ -289,7 +310,7 @@ async function remove() {
                 </div>
                 <span class="settings-chevron" v-html="ICONS.chevron" />
               </summary>
-              <Provider v-if="entry.color === 'ai'" />
+              <Provider @learn="go('study')" @guide="guide = true" v-if="entry.color === 'ai'" />
               <Data v-else />
             </details>
           </div>

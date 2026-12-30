@@ -1,0 +1,36 @@
+
+> e2e
+> playwright test --timeout 25000
+
+[WebServer] (node:12411) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:12428) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 21 tests using 1 worker
+
+(node:12463) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 e2e/byok.spec.ts:31:3 › 首次引导与官方步骤，跳过后可从设置重入 360 (1.3s)
+  ✓   2 e2e/byok.spec.ts:31:3 › 首次引导与官方步骤，跳过后可从设置重入 1280 (1.2s)
+  ✓   3 e2e/byok.spec.ts:65:1 › 跨年过期活动停止推荐，核验过期不展示免费标价 (314ms)
+  ✓   4 e2e/byok.spec.ts:74:1 › 四家 P0 仅按授权请求，失败保留旧连接，跨模型不改档案，刷新锁定 (4.2s)
+  ✓   5 e2e/byok.spec.ts:188:1 › 取消和更改地址不会保存或串用旧凭据 (534ms)
+  ✓   6 e2e/delivery.spec.ts:3:1 › 生产离线启动，TXT 和普通备份跨上下文恢复 (3.9s)
+  ✓   7 e2e/delivery.spec.ts:56:1 › Chromium 安装条件和静态缓存 (256ms)
+  ✓   8 e2e/delivery.spec.ts:74:1 › 仅清理测试上下文，确认词错误保留原件 (1.4s)
+  ✓   9 e2e/icons.spec.ts:3:1 › 图标离线可用，品牌色、裁切安全区与单色透明层正确 (357ms)
+  ✓  10 e2e/library.spec.ts:2:1 › Markdown 持久化、跨章、笔记、不执行标签 (2.4s)
+  ✓  11 e2e/library.spec.ts:28:1 › 真实文本 PDF 及空白 PDF (1.3s)
+  ✓  12 e2e/schedule.spec.ts:2:1 › 导入预览、重载和重复迁移 (3.8s)
+  ✓  13 e2e/schedule.spec.ts:23:1 › 确认学习计划并从历史恢复 (2.9s)
+  ✓  14 e2e/teach.spec.ts:2:1 › 独立考试重载保持、不显示答案、提交后证据 (1.2s)
+  ✓  15 e2e/teach.spec.ts:22:1 › 兼容接口协议夹具与最小上下文 (1.6s)
+  ✓  16 e2e/teach.spec.ts:49:1 › 独立考试隔离已打开的另一窗口，停止后不得续题 (1.3s)
+  ✓  17 e2e/teach.spec.ts:85:1 › 教材按次授权，练习冻结评分且不作独立证据 (3.5s)
+  ✓  18 e2e/ui.spec.ts:2:1 › 学科和主题跨刷新 (1.6s)
+  ✓  19 e2e/ui.spec.ts:20:3 › 四页视觉 390 (722ms)
+  ✓  20 e2e/ui.spec.ts:20:3 › 四页视觉 1280 (936ms)
+  ✓  21 e2e/ui.spec.ts:30:1 › 窄屏导航、系统外观与横向溢出 (592ms)
+
+  21 passed (38.6s)

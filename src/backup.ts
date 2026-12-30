@@ -13,7 +13,7 @@ const checksum = async (b: Blob) => Array.from(await digest(b)).join('-');
 const record = z.strictObject({ key: z.string(), size: z.int().positive(), hash: z.string() });
 const header = z.strictObject({
   format: z.literal('study-1'),
-  data: schema.omit({ provider: true, paper: true }),
+  data: schema.omit({ provider: true, savedProviders: true, paper: true }),
   parts: record.array(),
 });
 function keys(s: State) {
@@ -54,7 +54,7 @@ export function validate(s: State) {
 }
 export async function pack(s: State, read: (id: string) => Promise<Blob>) {
   requireValid(!s.paper);
-  const { provider, paper, ...data } = s;
+  const { provider, savedProviders, paper, ...data } = s;
   validate(s);
   const blobs: Blob[] = [],
     parts = [];

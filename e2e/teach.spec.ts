@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 test('独立考试重载保持、不显示答案、提交后证据', async ({ page: p }) => {
   await p.goto('/');
+  await p.getByText('跳过，先用本地功能').click();
   await p.click('#nav-study');
   await p.getByText('会计学原理').click();
   await p.getByLabel('依据或调整理由').fill('自拟');
@@ -28,8 +29,10 @@ test('兼容接口协议夹具与最小上下文', async ({ page: p }) => {
     });
   });
   await p.goto('/');
+  await p.getByText('跳过，先用本地功能').click();
   await p.click('#nav-settings');
   await p.getByText('连接 AI 模型').click();
+  await p.getByLabel('模型服务商').selectOption('custom');
   await p.getByLabel(/API 基址/).fill('https://example.test/v1');
   await p.getByLabel('模型名').fill('test');
   await p.locator('input[type=password]').fill('secret-test');
@@ -45,6 +48,7 @@ test('兼容接口协议夹具与最小上下文', async ({ page: p }) => {
 });
 test('独立考试隔离已打开的另一窗口，停止后不得续题', async ({ page: p, context }) => {
   await p.goto('/');
+  await p.getByText('跳过，先用本地功能').click();
   await p.click('#nav-study');
   await p.getByText('会计学原理').click();
   await p.getByLabel('依据或调整理由').fill('自拟');
@@ -100,21 +104,21 @@ test('教材按次授权，练习冻结评分且不作独立证据', async ({ pa
     });
   });
   await p.goto('/');
+  await p.getByText('跳过，先用本地功能').click();
   await p.click('#nav-settings');
   await p.getByText('连接 AI 模型').click();
+  await p.getByLabel('模型服务商').selectOption('custom');
   await p.getByLabel(/API 基址/).fill('https://example.test/v1');
   await p.getByLabel('模型名').fill('test');
   await p.getByText('保存配置', { exact: true }).click();
   await expect(p.getByText(/已保存配置/)).toBeVisible();
   await p.click('#nav-study');
   await p.getByText('会计学原理').click();
-  await p
-    .getByLabel('导入资料')
-    .setInputFiles({
-      name: '笔记.md',
-      mimeType: 'text/plain',
-      buffer: Buffer.from('# 业务\n教材测试片段\n# 其他\n不发送的下一段'),
-    });
+  await p.getByLabel('导入资料').setInputFiles({
+    name: '笔记.md',
+    mimeType: 'text/plain',
+    buffer: Buffer.from('# 业务\n教材测试片段\n# 其他\n不发送的下一段'),
+  });
   await p.getByText('阅读', { exact: true }).click();
   await p.getByText('引用至提问').click();
   await p.getByLabel('依据或调整理由').fill('通用原理');

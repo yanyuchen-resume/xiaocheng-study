@@ -1,12 +1,12 @@
 set -eu
 testDir=$(mktemp -d)
-python -m zipfile -e /mnt/data/study-app.zip "$testDir"
+python3 -m zipfile -e "${1:-/mnt/data/study-app.zip}" "$testDir"
 python3 "$testDir/xiaocheng-study/start.py" --no-open &
 server=$!
 trap 'kill "$server" 2>/dev/null || true' EXIT
 sleep 1
 kill -0 "$server"
-export CHROMIUM=$(echo ~/.cache/ms-playwright/chromium_headless_shell-1255/*/chrome-headless-shell)
+
 node --input-type=module <<'JS'
 import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
@@ -16,6 +16,7 @@ const p=await c.newPage(),errors=[]
 p.on('pageerror',e=>errors.push(e.message))
 p.setDefaultTimeout(7000)
 await p.goto('http://127.0.0.1:4173/')
+await p.getByText("跳过，先用本地功能").click()
 await p.evaluate(async()=>{await navigator.serviceWorker.ready})
 await c.setOffline(true)
 await p.reload()

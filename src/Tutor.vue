@@ -21,7 +21,8 @@ import {
   type Profile,
   type Scope,
 } from './harness';
-import { chat, locked, secretIn } from './gateway';
+import { identify, price } from './providers';
+import { chat, locked, secretIn, localActive } from './gateway';
 import type { Subject } from './model';
 const props = defineProps<{ sub: Subject; citation: string }>();
 const emit = defineEmits(['clear']);
@@ -361,9 +362,11 @@ async function send(drill = false) {
             ">{{citation}}<button class="chip" @click="emit('clear')">移除摘录</button></pre>
           <label>
             <input type="checkbox" v-model="allow" />
-            同意本次向 {{ s.provider.base }}（{{
+            同意本次向 {{ identify(s.provider.base)?.name || '自定义接口' }} · {{ s.provider.model }}（{{
+              price(identify(s.provider.base), s.provider.model)
+            }}）{{ localActive(s.provider.base) ? '经本机启动器发送至' : '' }} {{ s.provider.base }}（{{
               locked(s.provider.base) ? '未填 Key' : '已解锁'
-            }}）发送学科、目标、节点、教学偏好、本次问题和所示摘录
+            }}）发送学科、目标、节点、教学偏好、本次问题和所示摘录。额度耗尽可能扣费。
           </label>
           <button class="btn btn-primary" :disabled="!allow || !ask.trim()" @click="send(false)">
             发送

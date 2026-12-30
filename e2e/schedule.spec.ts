@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 test('导入预览、重载和重复迁移', async ({ page: p }) => {
   await p.clock.setFixedTime('2026-12-28T08:30:00+08:00');
   await p.goto('/');
+  await p.getByText('跳过，先用本地功能').click();
   await p.click('#nav-schedule');
   await p.getByText('学期设置').click();
   await p.locator('input[type=date]').fill('2026-12-28');
@@ -22,6 +23,7 @@ test('导入预览、重载和重复迁移', async ({ page: p }) => {
 test('确认学习计划并从历史恢复', async ({ page: p }) => {
   await p.clock.setFixedTime('2026-12-28T08:30:00+08:00');
   await p.goto('/');
+  await p.getByText('跳过，先用本地功能').click();
   await p.click('#nav-schedule');
   await p.getByText('学期设置').click();
   await p.locator('input[type=date]').fill('2026-12-28');

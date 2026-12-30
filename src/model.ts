@@ -22,6 +22,7 @@ export const schema = z.strictObject({
   accent: z.enum(['ink-green', 'mist-blue', 'soft-lavender', 'warm-gray']),
   plans: plan.array().default([]),
   provider: config.optional(),
+  savedProviders: config.array().optional(),
   profiles: profile.array().default([]),
   paper: assessment.optional(),
   books: book.array().default([]),

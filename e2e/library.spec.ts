@@ -5,6 +5,7 @@ test('Markdown 持久化、跨章、笔记、不执行标签', async ({ page: p 
     await p.getByText('会计学原理').click();
   }
   await p.goto('/');
+  await p.getByText('跳过，先用本地功能').click();
   await open();
   await p.getByLabel('导入资料').setInputFiles({
     name: '课程.md',
@@ -27,6 +28,7 @@ test('Markdown 持久化、跨章、笔记、不执行标签', async ({ page: p 
 test('真实文本 PDF 及空白 PDF', async ({ page: p, context }) => {
   const source = await context.newPage();
   await p.goto('/');
+  await p.getByText('跳过，先用本地功能').click();
   await p.click('#nav-study');
   await p.getByText('经济数学').click();
   for (const text of ['', 'PDF TEST']) {

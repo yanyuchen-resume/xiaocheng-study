@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 test('生产离线启动，TXT 和普通备份跨上下文恢复', async ({ page: p, context, browser }) => {
   await p.goto('/');
+  await p.getByText('跳过，先用本地功能').click();
   await p.evaluate(async () => {
     await navigator.serviceWorker.ready;
   });
@@ -17,6 +18,7 @@ test('生产离线启动，TXT 和普通备份跨上下文恢复', async ({ page
   await p.getByText('关闭', { exact: true }).click();
   await p.click('#nav-settings');
   await p.getByText('连接 AI 模型').click();
+  await p.getByLabel('模型服务商').selectOption('custom');
   await p.getByLabel(/API 基址/).fill('https://example.test/v1');
   await p.getByLabel('模型名').fill('test');
   await p.locator('input[type=password]').fill('fake-secret');
@@ -30,6 +32,7 @@ test('生产离线启动，TXT 和普通备份跨上下文恢复', async ({ page
   expect(bytes.toString()).not.toMatch(/fake-secret|example.test/);
   const other = await browser.newPage();
   await other.goto(p.url());
+  await other.getByText('跳过，先用本地功能').click();
   await other.click('#nav-settings');
   await other.getByText('备份与恢复').click();
   const restore = other.getByLabel(/恢复 .study/);
@@ -52,6 +55,7 @@ test('生产离线启动，TXT 和普通备份跨上下文恢复', async ({ page
 });
 test('Chromium 安装条件和静态缓存', async ({ page: p, context }) => {
   await p.goto('/');
+  await p.getByText('跳过，先用本地功能').click();
   await p.evaluate(async () => {
     await navigator.serviceWorker.ready;
   });
@@ -69,6 +73,7 @@ test('Chromium 安装条件和静态缓存', async ({ page: p, context }) => {
 });
 test('仅清理测试上下文，确认词错误保留原件', async ({ page: p }) => {
   await p.goto('/');
+  await p.getByText('跳过，先用本地功能').click();
   await p.click('#nav-study');
   await p.getByText('会计学原理').click();
   await p
