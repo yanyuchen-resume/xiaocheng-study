@@ -1,3 +1,4 @@
+import { packaged } from './android';
 import { identify } from './providers';
 import { z } from 'zod';
 export function valid(base: string) {
@@ -95,6 +96,8 @@ export async function chat(
   show: (t: string) => void,
   trial?: { key?: string; local: boolean },
 ) {
+  if (packaged && !c.base.toLowerCase().startsWith('https://'))
+    throw Error('安卓应用仅允许 HTTPS 模型接口');
   const timeout = AbortSignal.timeout(60000);
   if (!config.safeParse(c).success) throw Error('仅支持 HTTPS 或本机地址，请移除凭据和查询参数');
   const token = trial?.key ?? (locked(c.base) ? '' : key);

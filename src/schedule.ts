@@ -259,10 +259,3 @@ export function calendar(t: Term, cs: Course[], events: z.infer<typeof event>[] 
     })
     .join('\r\n');
 }
-export function download(filename: string, blob: Blob) {
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = filename;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 30000);
-}

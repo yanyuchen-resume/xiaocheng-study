@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { download } from './android';
 import { ref, computed, onUnmounted } from 'vue';
 import { state as s, change } from './store';
 import {
@@ -13,7 +14,6 @@ import {
   parse,
   parseEvents,
   defaults,
-  download,
   weeks,
   type Course,
 } from './schedule';

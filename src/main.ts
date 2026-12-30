@@ -1,3 +1,4 @@
+import { packaged } from './android';
 import { createApp } from 'vue';
 import App from './App.vue';
 import './design.css';
@@ -9,7 +10,7 @@ start()
     document.querySelector('#app')!.textContent =
       '无法读取本机档案，请检查存储权限和版本。未覆盖原数据。';
   });
-if (import.meta.env.PROD && 'serviceWorker' in navigator)
+if (!packaged && import.meta.env.PROD && 'serviceWorker' in navigator)
   navigator.serviceWorker.register('./sw.js').catch(() => alert('离线缓存未启用，请检查浏览器权限'));
 
 installRipple();

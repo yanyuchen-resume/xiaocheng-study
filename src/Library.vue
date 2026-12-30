@@ -1,8 +1,8 @@
 <script setup lang="ts">
+import { download } from './android';
 import { computed, ref, watch } from 'vue';
 import { change, state as s, file } from './store';
 import { extract, indexKey, type Book } from './library';
-import { download } from './schedule';
 import { uuid } from './model';
 import Modal from './Modal.vue';
 const props = defineProps<{ subject: string }>();

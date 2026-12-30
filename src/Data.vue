@@ -1,9 +1,10 @@
 <script setup lang="ts">
+import { download } from './android';
 import { ref } from 'vue';
 import { pack, unpack } from './backup';
 import { state, change, file } from './store';
 import { initial, type State } from './model';
-import { download, localDate } from './schedule';
+import { localDate } from './schedule';
 import { unlock } from './gateway';
 const status = ref(''),
   busy = ref(false);
@@ -13,7 +14,10 @@ async function backup() {
     const source = state.value,
       b = await pack(source, file);
     if (source !== state.value) throw Error();
-    download('小城-' + localDate() + '.study', b);
+    if (!(await download('小城-' + localDate() + '.study', b))) {
+      status.value = '未导出';
+      return;
+    }
     status.value = '已发起下载，请核对文件';
   } catch {
     status.value = '导出失败，请检查文件、容量与敏感内容';
