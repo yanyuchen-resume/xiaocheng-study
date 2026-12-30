@@ -7,6 +7,8 @@ import { extract, indexKey, type Book } from './library';
 import { uuid } from './model';
 import PdfPage from './PdfPage.vue';
 import Modal from './Modal.vue';
+const chooser = ref<InstanceType<typeof FilePicker>>();
+defineExpose({ pick: () => chooser.value?.pick() });
 const props = defineProps<{ subject: string }>();
 const emit = defineEmits<{ cite: [text: string] }>();
 const list = computed(() => s.value.books.filter((b) => b.subject === props.subject));
@@ -111,9 +113,31 @@ async function read(b: Book) {
     pages.value = facsimile.value ? [] : JSON.parse(await (await file(indexKey(b.id))).text());
     term.value = '';
     opened.value = b.id;
+    try {
+      localStorage.setItem('xc-open-' + b.id, String(Date.now()));
+    } catch {
+      /* optional device history */
+    }
   } catch {
     status.value = '索引读取失败，请检查备份';
   }
+}
+function lastRead(b: Book) {
+  void opened.value;
+  try {
+    const time = Number(localStorage.getItem('xc-open-' + b.id));
+    if (time)
+      return (
+        '上次打开 ' +
+        new Date(time).toLocaleString('zh-CN', {
+          month: 'numeric',
+          day: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+        })
+      );
+  } catch {}
+  return '暂无打开记录';
 }
 async function remove(id: string) {
   if (confirm('删除原件、索引和笔记？已引用的对话不受影响。'))
@@ -154,27 +178,33 @@ function cite(b: Book) {
 }
 </script>
 <template>
-  <div class="section-head"><h2 class="section-title">本地资料</h2></div>
-  <div class="panel">
-    <div class="line">
-      <select class="select" aria-label="资料类型" v-model="kind">
-        <option>教材</option>
-        <option>课件</option>
-        <option>题库</option>
-        <option>考试范围</option>
-      </select>
-      <FilePicker
-        label="导入资料"
-        hint="PDF、TXT 或 Markdown"
-        accept=".pdf,.txt,.md,.markdown"
-        :disabled="busy"
-        @pick="importBook"
-      />
-    </div>
-    <small role="status">{{ status || 'PDF · TXT · Markdown，文件仅保存在本机' }}</small>
+  <div class="section-head">
+    <h2 class="section-title">我的资料</h2>
+    <select class="chip" aria-label="资料类型" v-model="kind">
+      <option>教材</option>
+      <option>课件</option>
+      <option>题库</option>
+      <option>考试范围</option>
+    </select>
   </div>
-  <div v-for="b in list" class="panel">
+  <FilePicker
+    ref="chooser"
+    label="导入资料"
+    hint="PDF、TXT、Markdown · 保存在本机"
+    accept=".pdf,.txt,.md,.markdown"
+    :disabled="busy"
+    @pick="importBook"
+  />
+  <small role="status" :aria-busy="busy">{{ status }}</small>
+  <div v-for="b in list" :key="b.id" class="panel">
     <strong>{{ b.title }}</strong>
+    <small style="display: block">
+      {{ b.title.split('.').pop()?.toUpperCase() }} · {{ lastRead(b) }}
+      <template v-if="b.chapters.length">
+        · 第 {{ b.pos + 1 }} / {{ b.chapters.length }} {{ /\.pdf$/i.test(b.title) ? '页' : '段' }}
+      </template>
+    </small>
+    <small v-if="b.status === '无法解析'">请核对文件格式、文字编码或 PDF 密码，再重试。</small>
     <div class="line">
       <small>
         {{ b.kind }} · 本地原件 · {{ b.status }} {{ b.status === '未识别文字' ? '（需 OCR）' : '' }}
@@ -195,6 +225,8 @@ function cite(b: Book) {
   </div>
   <Modal
     v-if="current"
+    reader
+    :dirty="!!note || !!quote"
     :title="current.title"
     @close="
       opened = '';

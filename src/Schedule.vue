@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { download } from './android';
-import { ref, computed, onUnmounted } from 'vue';
+import { ref, computed, onUnmounted, watch } from 'vue';
 import { state as s, change } from './store';
 import {
+  term,
   localDate,
   at,
   weekOf,
@@ -55,11 +56,58 @@ const title = ref(''),
 type Event = State['events'][number];
 const item = ref<Event>(),
   personal = ref<Event[]>([]);
+const kinds = ['考试', '待办', '日程'] as const;
+const timeDraft = ref<Event['time']>();
+function switchKind(kind: Event['kind']) {
+  const x = item.value!;
+  if (x.kind === kind) return;
+  if (kind === '待办') {
+    timeDraft.value = x.time;
+    delete x.time;
+  } else if (x.kind === '待办') x.time = timeDraft.value;
+  x.kind = kind;
+}
+const changed = ref(false),
+  issue = ref('');
+const monday = computed(() => (draft.value.start ? at(draft.value, 1, 1) : ''));
+const shift = computed(() => {
+  const old = t.value;
+  if (!old || !term.safeParse(draft.value).success || !s.value.courses.length) return [];
+  return s.value.courses.flatMap((c) => {
+    const w = Array.from({ length: old.weeks }, (_, i) => i + 1).find((w) => inWeek(c, w));
+    if (!w) return [];
+    const show = (x: typeof old) => at(x, w, c.d) + ' ' + bounds(x, c).map(clock).join('–');
+    return show(old) === show(draft.value)
+      ? []
+      : [c.n + ' · 首次上课 ' + show(old) + ' → ' + show(draft.value)];
+  });
+});
+const outside = computed(() =>
+  s.value.courses.filter((c) => c.seg.some((a) => a[1] > draft.value.weeks)),
+);
+watch(
+  draft,
+  () => {
+    changed.value = false;
+    issue.value = '';
+  },
+  { deep: true },
+);
+function saveTerm() {
+  if (!term.safeParse(draft.value).success) {
+    issue.value = '请展开上课时间表，检查是否漏填、重叠或跨到第二天。';
+    return;
+  }
+  if (outside.value.length || (shift.value.length && !changed.value)) return;
+  view.value = 0;
+  commit((x) => (x.term = draft.value));
+}
 function config() {
   draft.value = structuredClone(t.value || defaults());
   title.value = '学期设置';
 }
 function task(x?: Event) {
+  timeDraft.value = undefined;
   item.value = x ? { ...x } : { id: uuid(), date: now.value, kind: '待办', title: '', done: false };
   title.value = '考试与待办';
 }
@@ -146,8 +194,16 @@ function save() {
       x.courses.push({ ...row, id: c.id, subject: c.subject });
     });
   } catch {
-    alert('课程或周次格式错误');
+    alert('请检查课程名称、起节和周次。每次课应在第 1 至 10 节内，周次不能超过学期周数。');
   }
+}
+function removeCourse() {
+  if (confirm('从课表移除这门课的全部周次？'))
+    commit((x) => (x.courses = x.courses.filter((c) => c.id !== detail.value!.id)));
+}
+function removeEvent() {
+  if (confirm('删除这条事项？与考试关联的计划可能不再显示。'))
+    commit((x) => (x.events = x.events.filter((e) => e.id !== item.value!.id)));
 }
 function show(c: Course) {
   detail.value = c;
@@ -188,14 +244,14 @@ const occupied = (room: string) =>
         </button>
       </div>
       <button class="empty-box" v-if="!todayList.length" @click="emit('go')">
-        {{ t ? '今日暂无排课' : '配置学期与课表 ›' }}
+        {{ t ? '今日暂无排课' : '导入我的课表 ›' }}
       </button>
       <slot />
     </div>
     <div class="today-col-side">
       <div class="section-head">
         <h2 class="section-title">近期重要事项</h2>
-        <button class="text-btn" @click="task()">新建待办</button>
+        <button class="text-btn" @click="task()">添加事项</button>
       </div>
       <div class="todo-list">
         <div v-for="e in events" class="todo-row" :class="{ done: e.done }">
@@ -230,7 +286,7 @@ const occupied = (room: string) =>
         {{ weekend ? '含周六日' : '周一至五' }}
       </button>
     </div>
-    <div class="notice-bar" v-if="!t">设置第一周日期和作息后，即可导入课表。</div>
+    <div class="notice-bar" v-if="!t">先点「学期设置」，再粘贴课表或手动添加课程。</div>
     <template v-else>
       <div class="week-switcher">
         <button
@@ -311,39 +367,57 @@ const occupied = (room: string) =>
       </details>
     </template>
   </template>
-  <Modal v-if="title" :title="title" @close="title = ''">
-    <form
-      v-if="title === '学期设置'"
-      class="stack"
-      @submit.prevent="
-        view = 0;
-        commit((x) => {
-          x.term = draft;
-          if (x.courses.some((c) => c.seg.some((a) => a[1] > draft.weeks))) throw Error();
-        });
-      "
-    >
+  <Modal
+    v-if="title"
+    :key="title"
+    :protect="!['课程详情', '空教室查询'].includes(title)"
+    :title="title === '学期设置' && !t ? '设置新学期' : title"
+    @close="title = ''"
+  >
+    <form v-if="title === '学期设置'" class="stack" @submit.prevent="saveTerm">
+      <small>填好第一周，之后就能按周次显示你添加的课程。</small>
       <label>
-        第一周任一天（周一为首日）
+        第一周开始日期
         <input required type="date" class="input" v-model="draft.start" />
       </label>
-      <label>
-        总周数
-        <input required class="input" type="number" min="1" max="53" v-model="draft.weeks" />
-      </label>
-      <label>
-        每节分钟
-        <input class="input" type="number" v-model="draft.minutes" />
-      </label>
-      <details>
-        <summary>核对十节作息 · {{ draft.times[0] }} 起</summary>
-        <label v-for="(_, i) in draft.times">
-          第 {{ i + 1 }} 节
-          <input type="time" class="input" v-model="draft.times[i]" />
+      <small aria-live="polite">
+        {{ monday ? '第一周从周一 ' + monday + ' 开始。' : '选开学第一周的任意一天，自动算出周一。' }}
+      </small>
+      <div class="form-row-2">
+        <label>
+          学期周数
+          <input required class="input" type="number" min="1" max="53" v-model="draft.weeks" />
         </label>
+        <label>
+          每节课（分钟）
+          <input required class="input" type="number" min="1" max="120" v-model="draft.minutes" />
+        </label>
+      </div>
+      <details class="time-list">
+        <summary>上课时间表 · {{ draft.times[0] }} 起</summary>
+        <div class="form-row-2">
+          <label v-for="(_, i) in draft.times">
+            第 {{ i + 1 }} 节
+            <input type="time" class="input" v-model="draft.times[i]" />
+          </label>
+        </div>
       </details>
-      <small>更改学期将移动现有排课日期。</small>
-      <button class="btn btn-primary">确认学期</button>
+      <small v-if="!t">默认 10 节是示例，请按学校作息核对。</small>
+      <small role="alert" v-if="outside.length">
+        有课程超出新学期，请先修改周次或增加周数。{{ outside.map((c) => c.n).join('、') }}
+      </small>
+      <template v-else-if="shift.length">
+        <strong>以下 {{ shift.length }} 门课的日期或时间会变化</strong>
+        <small v-for="line in shift">{{ line }}</small>
+        <label>
+          <input type="checkbox" required v-model="changed" />
+          已核对，同意移动这些课程。考试和计划日期不变。
+        </label>
+      </template>
+      <small v-if="issue" role="alert">{{ issue }}</small>
+      <button :disabled="!!outside.length || (!!shift.length && !changed)" class="btn btn-primary">
+        保存学期设置
+      </button>
     </form>
     <form v-if="title === '课程编辑' && edit" class="stack" @submit.prevent="save">
       <label>
@@ -389,12 +463,7 @@ const occupied = (room: string) =>
       <p>{{ info(detail) }}</p>
       <div class="line">
         <button class="chip" @click="create(detail)">编辑</button>
-        <button
-          class="chip"
-          @click="commit((x) => (x.courses = x.courses.filter((c) => c.id !== detail!.id)))"
-        >
-          移除排课
-        </button>
+        <button class="chip" @click="removeCourse">移除排课</button>
       </div>
     </template>
     <form
@@ -407,20 +476,28 @@ const occupied = (room: string) =>
         })
       "
     >
+      <div role="group" aria-label="事项类型" class="segment">
+        <button
+          v-for="kind in kinds"
+          type="button"
+          :aria-pressed="item.kind === kind"
+          @click="switchKind(kind)"
+        >
+          {{ kind }}
+        </button>
+      </div>
       <label>
-        事项
-        <input class="input" required v-model="item.title" />
+        {{ item.kind === '考试' ? '考试科目' : item.kind === '待办' ? '待办事项' : '日程名称' }}
+        <input
+          class="input"
+          maxlength="250"
+          required
+          v-model="item.title"
+          :placeholder="item.kind === '考试' ? '例如，会计学原理' : '写下要做的事'"
+        />
       </label>
       <label>
-        类型
-        <select class="select" v-model="item.kind">
-          <option>待办</option>
-          <option>考试</option>
-          <option>日程</option>
-        </select>
-      </label>
-      <label>
-        日期（考试日整体保留）
+        {{ item.kind === '待办' ? '截止日期' : item.kind + '日期' }}
         <input required type="date" class="input" v-model="item.date" />
       </label>
       <template v-if="item.kind !== '待办'">
@@ -430,7 +507,7 @@ const occupied = (room: string) =>
             :checked="!!item.time"
             @change="item.time = item.time ? undefined : { start: '', end: '' }"
           />
-          指定时间（留空按全天）
+          {{ item.kind }}时间（选填）
         </label>
         <div class="line" v-if="item.time">
           <label>
@@ -444,33 +521,44 @@ const occupied = (room: string) =>
         </div>
       </template>
       <label>
-        备注
+        {{ item.kind === '考试' ? '考场或备注（选填）' : '备注（选填）' }}
         <input class="input" v-model="item.note" />
       </label>
       <label>
-        学科
+        关联学科（选填）
         <select class="select" v-model="item.subject">
           <option :value="undefined">无</option>
           <option v-for="a in s.subjects" :value="a.id">{{ a.name }}</option>
         </select>
       </label>
-      <button class="btn btn-primary">确认日期并保存</button>
+      <small v-if="item.kind === '考试'">
+        关联学科后可以安排考前复习。考试当天不推荐新计划，不会改动已有安排。
+      </small>
+      <small
+        v-if="item.time && item.time.start && item.time.end && item.time.start >= item.time.end"
+        role="alert"
+      >
+        结束时间应晚于开始时间。
+      </small>
+      <button :disabled="!!item.time && item.time.start >= item.time.end" class="btn btn-primary">
+        确认日期并保存
+      </button>
       <button
         type="button"
         v-if="s.events.some((a) => a.id === item!.id)"
-        @click="commit((x) => (x.events = x.events.filter((e) => e.id !== item!.id)))"
+        class="text-btn"
+        @click="removeEvent"
       >
         删除事项
       </button>
     </form>
     <div class="stack" v-if="title === '课表导入'">
       <small>
-        粘贴原版或二版 JSON（仅排课）、原版 tc_events
-        数组、教务网格或每行「课程名,星期,起节,节数,周次,教室,教师」。旧备份可能含密钥，请先脱敏。当前第一周
-        {{ t?.start }}，演示课程请勿确认。
+        从教务系统复制课表网格，或每行填一门课。顺序为课程名、星期、起节、节数、周次、教室、教师，用英文逗号分开。先预览，确认后才会保存。
       </small>
       <textarea
         class="textarea"
+        placeholder="例如，经济数学,一,1,2,1-8,教学楼 A302,张老师"
         aria-label="课表内容"
         v-model="raw"
         @input="
@@ -480,6 +568,13 @@ const occupied = (room: string) =>
         "
         rows="6"
       />
+      <details>
+        <summary>从旧版小城迁移</summary>
+        <small>
+          支持原版或二版 JSON 排课、原版 tc_events 数组。请先移除密钥和演示数据，再按第一周
+          {{ t?.start }} 核对。
+        </small>
+      </details>
       <button class="chip" @click="read">预览</button>
       <p role="status">{{ message }}</p>
       <label v-for="c in preview">{{ info(c) }}</label>

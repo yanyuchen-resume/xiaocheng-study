@@ -245,3 +245,44 @@ label:has(> input[type='checkbox']) {
     scroll-behavior: auto !important;
   }
 }
+.study-options {
+  display: grid;
+  gap: var(--space-md);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 285px), 1fr));
+}
+.desk {
+  scroll-margin-top: 16px;
+  outline: none;
+  margin-top: var(--space-xl);
+}
+.suggestion {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+.suggestion .action-icon {
+  background: var(--surface-2);
+  color: var(--primary);
+}
+.transcript {
+  max-height: 46dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-anchor: none;
+}
+.transcript article {
+  white-space: pre-line;
+  padding: var(--space-sm);
+  line-height: 1.7;
+}
+.bubble {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  padding: var(--space-md);
+  border-radius: var(--radius-md);
+  margin-left: 10%;
+}
+.feedback {
+  padding: var(--space-lg);
+  border-radius: var(--radius-md);
+  background: var(--surface-1);
+}

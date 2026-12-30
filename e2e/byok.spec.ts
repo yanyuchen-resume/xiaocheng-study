@@ -112,9 +112,10 @@ test('四家 P0 仅按授权请求，失败保留旧连接，跨模型不改档�
     buffer: Buffer.from('本地保留的案例'),
   });
   await p.getByText('阅读', { exact: true }).waitFor();
+  await p.getByText('学习详情与高级设置').click();
   await p.getByLabel('依据或调整理由').fill('自拟');
   await p.getByText('确认范围', { exact: true }).click();
-  await p.getByText('独立测试', { exact: true }).click();
+  await p.getByText('测测自己是否真的学会', { exact: true }).click();
   await p.getByLabel('原始作答').fill('5');
   await p.getByText('交卷', { exact: true }).click();
   await p.getByLabel('提问', { exact: true }).fill('交易分析');
@@ -214,7 +215,7 @@ for (const width of [320, 390, 1280]) {
     await p.click('#nav-settings');
     const selects = p.locator('.settings-row select');
     await selects.first().selectOption('light');
-    await selects.last().selectOption('mist-blue');
+    await p.getByLabel('主题色').selectOption('mist-blue');
     await expect(p.locator('html')).toHaveAttribute('data-accent', 'mist-blue');
     const before = await archive(p);
     await p.reload();

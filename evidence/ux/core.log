@@ -1,0 +1,245 @@
+
+> build
+> vue-tsc --noEmit && vite build && node build-sw.mjs
+
+vite v7.3.8 building client environment for production...
+transforming...
+node_modules/zod/v4/core/util.js (400:0): A comment
+
+"// Wrapped in a `@__PURE__` IIFE: esbuild never tree-shakes a top-level initializer that contains a member access on `Number`, so the bare object literal survived into every bundle."
+
+in "node_modules/zod/v4/core/util.js" contains an annotation that Rollup cannot interpret due to the position of the comment. The comment will be removed to avoid issues.
+node_modules/zod/v4/core/regexes.js (74:0): A comment
+
+"/** Anchors a pattern source. The interpolation lives here rather than at the call site because
+ * esbuild will not drop a `@__PURE__` call whose own argument interpolates a variable, but it
+ * will drop `anchor(dateSource)`. Keeping it inline pinned `date` into every bundle. */"
+
+in "node_modules/zod/v4/core/regexes.js" contains an annotation that Rollup cannot interpret due to the position of the comment. The comment will be removed to avoid issues.
+✓ 156 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                              1.20 kB │ gzip:   0.64 kB
+dist/assets/pdf.worker.min-CIqJB0yW.mjs  1,271.92 kB
+dist/assets/index-BANtUWy_.css              49.66 kB │ gzip:  10.51 kB
+dist/assets/index-BkTeDXJ7.js              323.92 kB │ gzip: 114.89 kB
+dist/assets/pdf-CSBJaSV9.js                450.84 kB │ gzip: 135.42 kB
+✓ built in 2.80s
+
+> test
+> vitest run tests
+
+
+ RUN  v4.1.12 /root/workspace/xiaocheng-study
+
+
+ Test Files  9 passed (9)
+      Tests  54 passed (54)
+   Start at  22:49:57
+   Duration  1.26s (transform 934ms, setup 0ms, import 2.89s, tests 387ms, environment 10ms)
+
+
+> e2e
+> playwright test --grep-invert 四页视觉|已有档案在设置|学生页只|引导入口|首次启动 --timeout 15000
+
+[WebServer] (node:20712) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:20734) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 26 tests using 1 worker
+
+(node:20882) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘   1 e2e/android.spec.ts:2:1 › Android 打包路径用模拟端口导出 ICS、原件和备份并恢复 (339ms)
+(node:20982) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   2 e2e/assessment.spec.ts:6:3 › 经济数学 交卷前隐藏解析，刷新保留声明 (959ms)
+  ✓   3 e2e/assessment.spec.ts:6:3 › 政治经济学 交卷前隐藏解析，刷新保留声明 (855ms)
+  ✘   4 e2e/byok.spec.ts:31:3 › 首次引导与官方步骤，跳过后可从设置重入 360 (544ms)
+(node:21150) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘   5 e2e/byok.spec.ts:31:3 › 首次引导与官方步骤，跳过后可从设置重入 1280 (741ms)
+(node:21249) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   6 e2e/byok.spec.ts:65:1 › 跨年过期活动停止推荐，核验过期不展示免费标价 (368ms)
+  ✓   7 e2e/byok.spec.ts:74:1 › 四家 P0 仅按授权请求，失败保留旧连接，跨模型不改档案，刷新锁定 (2.6s)
+  ✓   8 e2e/byok.spec.ts:187:1 › 取消和更改地址不会保存或串用旧凭据 (508ms)
+  ✓   9 e2e/byok.spec.ts:264:1 › 学生权益过复核期无领取链接 (246ms)
+  ✓  10 e2e/context.spec.ts:2:1 › 重新进入后按次授权连续教学与教材，停止无需网络 (1.7s)
+  ✓  11 e2e/delivery.spec.ts:3:1 › 生产离线启动，TXT 和普通备份跨上下文恢复 (1.8s)
+  ✓  12 e2e/delivery.spec.ts:56:1 › Chromium 安装条件和静态缓存 (309ms)
+  ✓  13 e2e/delivery.spec.ts:74:1 › 仅清理测试上下文，确认词错误保留原件 (740ms)
+  ✓  14 e2e/delivery.spec.ts:108:1 › 缓存更新提示不打断正在进行的测试 (804ms)
+  ✓  15 e2e/icons.spec.ts:3:1 › 图标离线可用，品牌色、裁切安全区与单色透明层正确 (467ms)
+  ✓  16 e2e/library.spec.ts:2:1 › Markdown 持久化、跨章、笔记、不执行标签 (949ms)
+  ✓  17 e2e/library.spec.ts:28:1 › 真实文本 PDF 及空白 PDF (1.4s)
+  ✓  18 e2e/library.spec.ts:51:1 › 原版 PDF 渲染图形、翻页、搜索、笔记及重开 (2.6s)
+  ✘  19 e2e/schedule.spec.ts:2:1 › 导入预览、重载和重复迁移 (315ms)
+(node:21830) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  20 e2e/schedule.spec.ts:23:1 › 确认学习计划并从历史恢复 (374ms)
+(node:21934) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  21 e2e/teach.spec.ts:2:1 › 独立考试重载保持、不显示答案、提交后证据 (982ms)
+  ✓  22 e2e/teach.spec.ts:24:1 › 兼容接口协议夹具与最小上下文 (812ms)
+  ✓  23 e2e/teach.spec.ts:52:1 › 独立考试隔离已打开的另一窗口，停止后不得续题 (1.0s)
+  ✓  24 e2e/teach.spec.ts:89:1 › 教材按次授权，练习冻结评分且不作独立证据 (1.4s)
+  ✓  25 e2e/ui.spec.ts:2:1 › 学科和主题跨刷新 (661ms)
+  ✓  26 e2e/ui.spec.ts:30:1 › 窄屏导航、系统外观与横向溢出 (588ms)
+
+
+  1) e2e/android.spec.ts:2:1 › Android 打包路径用模拟端口导出 ICS、原件和备份并恢复 ────────────────────────────────────
+
+    Error: locator.click: Error: strict mode violation: getByText('学期设置') resolved to 2 elements:
+        1) <button class="chip">学期设置</button> aka getByText('学期设置', { exact: true })
+        2) <div class="notice-bar">先点「学期设置」，再粘贴课表或手动添加课程。</div> aka getByText('先点「学期设置」，再粘贴课表或手动添加课程。')
+
+    Call log:
+      - waiting for getByText('学期设置')
+
+
+      36 |   };
+      37 |   await p.click('#nav-schedule');
+    > 38 |   await p.getByText('学期设置').click();
+         |                             ^
+      39 |   await p.locator('input[type=date]').fill('2026-12-28');
+      40 |   await p.getByText('保存学期设置').click();
+      41 |   await p.getByText('课表导入').click();
+        at /root/workspace/xiaocheng-study/e2e/android.spec.ts:38:29
+
+    Error Context: test-results/android-Android-打包路径用模拟端口导出-ICS、原件和备份并恢复/error-context.md
+
+  2) e2e/byok.spec.ts:31:3 › 首次引导与官方步骤，跳过后可从设置重入 360 ───────────────────────────────────────────────
+
+    Error: expect(page).toHaveScreenshot(expected) failed
+
+      18650 pixels (ratio 0.07 of all image pixels) are different.
+
+      Snapshot: welcome-360.png
+
+    Call log:
+      - Expect "toHaveScreenshot(welcome-360.png)" with timeout 5000ms
+        - verifying given screenshot expectation
+      - taking page screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - 18650 pixels (ratio 0.07 of all image pixels) are different.
+      - waiting 100ms before taking screenshot
+      - taking page screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - captured a stable screenshot
+      - 18650 pixels (ratio 0.07 of all image pixels) are different.
+
+
+      33 |     await first(p);
+      34 |     await fits(p);
+    > 35 |     await expect(p).toHaveScreenshot('welcome-' + width + '.png', { animations: 'disabled' });
+         |                     ^
+      36 |     await p.getByText('我是大学生').click();
+      37 |     await p.getByText('阿里云百炼', { exact: true }).click();
+      38 |     await expect(p.locator('ol li')).toHaveCount(8);
+        at /root/workspace/xiaocheng-study/e2e/byok.spec.ts:35:21
+
+    attachment #1: welcome-360 (image/png) ─────────────────────────────────────────────────────────
+    Expected: e2e/byok.spec.ts-snapshots/welcome-360-linux.png
+    Received: test-results/byok-首次引导与官方步骤，跳过后可从设置重入-360/welcome-360-actual.png
+    Diff:     test-results/byok-首次引导与官方步骤，跳过后可从设置重入-360/welcome-360-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/byok-首次引导与官方步骤，跳过后可从设置重入-360/error-context.md
+
+  3) e2e/byok.spec.ts:31:3 › 首次引导与官方步骤，跳过后可从设置重入 1280 ──────────────────────────────────────────────
+
+    Error: expect(page).toHaveScreenshot(expected) failed
+
+      19543 pixels (ratio 0.02 of all image pixels) are different.
+
+      Snapshot: welcome-1280.png
+
+    Call log:
+      - Expect "toHaveScreenshot(welcome-1280.png)" with timeout 5000ms
+        - verifying given screenshot expectation
+      - taking page screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - 19543 pixels (ratio 0.02 of all image pixels) are different.
+      - waiting 100ms before taking screenshot
+      - taking page screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - captured a stable screenshot
+      - 19543 pixels (ratio 0.02 of all image pixels) are different.
+
+
+      33 |     await first(p);
+      34 |     await fits(p);
+    > 35 |     await expect(p).toHaveScreenshot('welcome-' + width + '.png', { animations: 'disabled' });
+         |                     ^
+      36 |     await p.getByText('我是大学生').click();
+      37 |     await p.getByText('阿里云百炼', { exact: true }).click();
+      38 |     await expect(p.locator('ol li')).toHaveCount(8);
+        at /root/workspace/xiaocheng-study/e2e/byok.spec.ts:35:21
+
+    attachment #1: welcome-1280 (image/png) ────────────────────────────────────────────────────────
+    Expected: e2e/byok.spec.ts-snapshots/welcome-1280-linux.png
+    Received: test-results/byok-首次引导与官方步骤，跳过后可从设置重入-1280/welcome-1280-actual.png
+    Diff:     test-results/byok-首次引导与官方步骤，跳过后可从设置重入-1280/welcome-1280-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/byok-首次引导与官方步骤，跳过后可从设置重入-1280/error-context.md
+
+  4) e2e/schedule.spec.ts:2:1 › 导入预览、重载和重复迁移 ───────────────────────────────────────────────────────
+
+    Error: locator.click: Error: strict mode violation: getByText('学期设置') resolved to 2 elements:
+        1) <button class="chip">学期设置</button> aka getByText('学期设置', { exact: true })
+        2) <div class="notice-bar">先点「学期设置」，再粘贴课表或手动添加课程。</div> aka getByText('先点「学期设置」，再粘贴课表或手动添加课程。')
+
+    Call log:
+      - waiting for getByText('学期设置')
+
+
+       5 |   await p.getByText('跳过，先用本地功能').click();
+       6 |   await p.click('#nav-schedule');
+    >  7 |   await p.getByText('学期设置').click();
+         |                             ^
+       8 |   await p.locator('input[type=date]').fill('2026-12-28');
+       9 |   await p.getByText('保存学期设置').click();
+      10 |   for (let n = 0; n < 2; n++) {
+        at /root/workspace/xiaocheng-study/e2e/schedule.spec.ts:7:29
+
+    Error Context: test-results/schedule-导入预览、重载和重复迁移/error-context.md
+
+  5) e2e/schedule.spec.ts:23:1 › 确认学习计划并从历史恢复 ──────────────────────────────────────────────────────
+
+    Error: locator.click: Error: strict mode violation: getByText('学期设置') resolved to 2 elements:
+        1) <button class="chip">学期设置</button> aka getByText('学期设置', { exact: true })
+        2) <div class="notice-bar">先点「学期设置」，再粘贴课表或手动添加课程。</div> aka getByText('先点「学期设置」，再粘贴课表或手动添加课程。')
+
+    Call log:
+      - waiting for getByText('学期设置')
+
+
+      26 |   await p.getByText('跳过，先用本地功能').click();
+      27 |   await p.click('#nav-schedule');
+    > 28 |   await p.getByText('学期设置').click();
+         |                             ^
+      29 |   await p.locator('input[type=date]').fill('2026-12-28');
+      30 |   await p.getByText('保存学期设置').click();
+      31 |   await p.click('#nav-study');
+        at /root/workspace/xiaocheng-study/e2e/schedule.spec.ts:28:29
+
+    Error Context: test-results/schedule-确认学习计划并从历史恢复/error-context.md
+
+  5 failed
+    e2e/android.spec.ts:2:1 › Android 打包路径用模拟端口导出 ICS、原件和备份并恢复 ─────────────────────────────────────
+    e2e/byok.spec.ts:31:3 › 首次引导与官方步骤，跳过后可从设置重入 360 ────────────────────────────────────────────────
+    e2e/byok.spec.ts:31:3 › 首次引导与官方步骤，跳过后可从设置重入 1280 ───────────────────────────────────────────────
+    e2e/schedule.spec.ts:2:1 › 导入预览、重载和重复迁移 ────────────────────────────────────────────────────────
+    e2e/schedule.spec.ts:23:1 › 确认学习计划并从历史恢复 ───────────────────────────────────────────────────────
+  21 passed (31.6s)

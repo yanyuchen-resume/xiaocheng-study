@@ -35,12 +35,12 @@ test('Android 打包路径用模拟端口导出 ICS、原件和备份并恢复',
     return Buffer.from(await get(), 'base64');
   };
   await p.click('#nav-schedule');
-  await p.getByText('学期设置').click();
+  await p.getByText('学期设置', { exact: true }).click();
   await p.locator('input[type=date]').fill('2026-12-28');
-  await p.getByText('确认学期').click();
+  await p.getByText('保存学期设置').click();
   await p.getByText('课表导入').click();
   await p.getByLabel('课表内容').fill('数据结构,一,1,2,1-3,楼,师');
-  await p.getByText('预览').click();
+  await p.getByText('预览', { exact: true }).click();
   await p.getByText('确认追加').click();
   await p.getByText('导出日历').click();
   expect((await saved('.ics')).toString()).toContain('数据结构');

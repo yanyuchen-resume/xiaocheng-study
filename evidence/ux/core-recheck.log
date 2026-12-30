@@ -1,0 +1,32 @@
+
+> e2e
+> playwright test android.spec.ts schedule.spec.ts byok.spec.ts --update-snapshots=changed --timeout 12000
+
+[WebServer] (node:22282) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:22321) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 13 tests using 1 worker
+
+(node:22347) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 e2e/android.spec.ts:2:1 › Android 打包路径用模拟端口导出 ICS、原件和备份并恢复 (2.6s)
+/root/workspace/xiaocheng-study/e2e/byok.spec.ts-snapshots/welcome-360-linux.png is re-generated, writing actual.
+  ✓   2 e2e/byok.spec.ts:31:3 › 首次引导与官方步骤，跳过后可从设置重入 360 (1.3s)
+/root/workspace/xiaocheng-study/e2e/byok.spec.ts-snapshots/welcome-1280-linux.png is re-generated, writing actual.
+  ✓   3 e2e/byok.spec.ts:31:3 › 首次引导与官方步骤，跳过后可从设置重入 1280 (1.3s)
+  ✓   4 e2e/byok.spec.ts:65:1 › 跨年过期活动停止推荐，核验过期不展示免费标价 (322ms)
+  ✓   5 e2e/byok.spec.ts:74:1 › 四家 P0 仅按授权请求，失败保留旧连接，跨模型不改档案，刷新锁定 (2.5s)
+  ✓   6 e2e/byok.spec.ts:187:1 › 取消和更改地址不会保存或串用旧凭据 (501ms)
+  ✓   7 e2e/byok.spec.ts:211:3 › 已有档案在设置直接查看大学生权益并返回 320 (813ms)
+/root/workspace/xiaocheng-study/e2e/byok.spec.ts-snapshots/student-settings-light-linux.png is re-generated, writing actual.
+  ✓   8 e2e/byok.spec.ts:211:3 › 已有档案在设置直接查看大学生权益并返回 390 (1.1s)
+  ✓   9 e2e/byok.spec.ts:211:3 › 已有档案在设置直接查看大学生权益并返回 1280 (786ms)
+/root/workspace/xiaocheng-study/e2e/byok.spec.ts-snapshots/student-claim-linux.png is re-generated, writing actual.
+  ✓  10 e2e/byok.spec.ts:246:1 › 学生页只强调有效的抵扣金，未确认的七家可展开 (649ms)
+  ✓  11 e2e/byok.spec.ts:264:1 › 学生权益过复核期无领取链接 (262ms)
+  ✓  12 e2e/schedule.spec.ts:2:1 › 导入预览、重载和重复迁移 (865ms)
+  ✓  13 e2e/schedule.spec.ts:23:1 › 确认学习计划并从历史恢复 (1.1s)
+
+  13 passed (17.8s)

@@ -16,14 +16,13 @@ test('重新进入后按次授权连续教学与教材，停止无需网络', as
   await p.getByText(/已保存配置/).waitFor();
   await p.click('#nav-study');
   await p.getByText('会计学原理').click();
-  await p
-    .getByLabel('导入资料')
-    .setInputFiles({
-      name: '原文.md',
-      mimeType: 'text/plain',
-      buffer: Buffer.from('# 借款\n借款产生负债\n# 第二章\n不应发送此段'),
-    });
+  await p.getByLabel('导入资料').setInputFiles({
+    name: '原文.md',
+    mimeType: 'text/plain',
+    buffer: Buffer.from('# 借款\n借款产生负债\n# 第二章\n不应发送此段'),
+  });
   await p.getByText('阅读', { exact: true }).waitFor();
+  await p.getByText('学习详情与高级设置').click();
   await p.getByLabel('依据或调整理由').fill('自拟');
   await p.getByText('确认范围', { exact: true }).click();
   await p.getByText(/学习档案 · 错题与复习/).click();
@@ -55,6 +54,6 @@ test('重新进入后按次授权连续教学与教材，停止无需网络', as
   expect(content).not.toContain('不应发送此段');
   await ask.fill('停止');
   await p.getByText('立即停止', { exact: true }).click();
-  await expect(p.getByText('明确恢复学习')).toBeVisible();
+  await expect(p.getByText('恢复学习')).toBeVisible();
   expect(calls.length).toBe(2);
 });

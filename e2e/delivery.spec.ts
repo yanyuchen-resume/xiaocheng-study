@@ -111,9 +111,10 @@ test('缓存更新提示不打断正在进行的测试', async ({ page: p }) => 
   await p.waitForFunction(() => navigator.serviceWorker.controller);
   await p.click('#nav-study');
   await p.getByText('会计学原理').click();
+  await p.getByText('学习详情与高级设置').click();
   await p.getByLabel('依据或调整理由').fill('自拟');
   await p.getByText('确认范围', { exact: true }).click();
-  await p.getByText('独立测试', { exact: true }).click();
+  await p.getByText('测测自己是否真的学会', { exact: true }).click();
   await p.getByLabel('原始作答').fill('123');
   await p.evaluate(async () => {
     await navigator.serviceWorker.register('./sw.js?next');

@@ -32,7 +32,7 @@ const entries = [
     badge: 'key',
     color: 'ai',
     label: '连接 AI 模型',
-    desc: '自带 Key · 兼容接口',
+    desc: '选择服务商，粘贴访问密钥',
   },
   {
     title: '数据管理',
@@ -71,7 +71,7 @@ function leaveGuide(learn = false) {
   }
   const fromStudents = guide.value === 'student';
   guide.value = null;
-  if (learn) go('study');
+  if (learn && !sub.value) go('study');
   else if (fromStudents) nextTick(() => document.getElementById('student-benefits')?.focus());
   window.scrollTo(0, 0);
 }
@@ -142,7 +142,23 @@ function go(t: string) {
 function add() {
   edit.value = { id: uuid(), name: '', category: '其他', cover: 0, recent: 0 };
 }
+const picker = ref<InstanceType<typeof Library>>();
+const action = computed(
+  () =>
+    ({
+      today: '添加考试或待办',
+      schedule: s.value.term ? '添加课程' : '学期设置',
+      settings: '切换深浅色',
+      study: sub.value ? '添加教材或复习资料' : '添加学科',
+    })[tab.value],
+);
+function openSubject(id: string) {
+  go('study');
+  active.value = id;
+  change((d) => (d.subjects.find((a) => a.id === id)!.recent = Date.now()));
+}
 function quick() {
+  if (sub.value) return picker.value?.pick();
   if (schedule.value) return schedule.value.quick();
   if (tab.value === 'settings')
     return void change(
@@ -231,27 +247,18 @@ async function remove() {
               书架
             </button>
             <button
+              v-if="tab !== 'settings'"
               class="icon-btn"
               aria-label="切换深浅色"
               @click="toggleTheme"
               v-html="ICONS.sunMoon"
-            />
-            <button
-              v-if="tab !== 'settings'"
-              class="icon-btn tonal"
-              aria-label="新增"
-              @click="quick"
-              v-html="ICONS.plus"
             />
           </div>
         </header>
         <button
           v-if="last && lastProfile && !sub && (tab === 'today' || tab === 'study')"
           class="resume-card"
-          @click="
-            go('study');
-            active = last.id;
-          "
+          @click="openSubject(last.id)"
         >
           <div
             class="resume-cover"
@@ -272,7 +279,7 @@ async function remove() {
           :today="tab === 'today'"
           @go="go('schedule')"
         >
-          <Planner />
+          <Planner @start="openSubject" @learn="go('study')" @schedule="go('schedule')" />
         </Schedule>
         <section v-if="tab === 'settings'" class="settings-grid-desktop">
           <div>
@@ -365,12 +372,18 @@ async function remove() {
           </div>
         </section>
         <section v-if="sub">
+          <Library ref="picker" :key="sub.id" :subject="sub.id" @cite="citation = $event" />
+          <Tutor
+            :key="'tutor-' + sub.id"
+            :sub="sub"
+            :citation="citation"
+            @clear="citation = ''"
+            @connect="guide = 'home'"
+          />
           <div class="line">
             <button class="chip" @click="edit = { ...sub }">编辑学科</button>
             <button class="text-btn" @click="remove">删除学科</button>
           </div>
-          <Library :key="sub.id" :subject="sub.id" @cite="citation = $event" />
-          <Tutor :key="'tutor-' + sub.id" :sub="sub" :citation="citation" @clear="citation = ''" />
         </section>
         <section v-else-if="tab === 'study'">
           <div class="section-head">
@@ -397,16 +410,7 @@ async function remove() {
             </button>
           </div>
           <div class="subject-shelf">
-            <button
-              class="subject-card"
-              v-for="x in list"
-              :key="x.id"
-              @click="
-                citation = '';
-                active = x.id;
-                change((d) => (d.subjects.find((a) => a.id === x.id)!.recent = Date.now()));
-              "
-            >
+            <button class="subject-card" v-for="x in list" :key="x.id" @click="openSubject(x.id)">
               <div class="subject-cover" :class="'cc-' + ((x.cover % 6) + 1)">
                 <span v-html="getCoverSvg(motifs[x.cover])" />
                 <div class="subject-cover-title" style="position: relative">{{ x.name }}</div>
@@ -414,9 +418,20 @@ async function remove() {
               <div class="subject-meta-line">{{ x.category }}</div>
             </button>
           </div>
-          <div class="empty-box" v-if="!list.length">暂无匹配学科</div>
+          <div class="empty-box" v-if="!list.length">
+            暂无匹配学科
+            <button
+              class="text-btn"
+              @click="
+                filter = '全部';
+                query = '';
+              "
+            >
+              显示全部
+            </button>
+          </div>
         </section>
-        <Modal v-if="edit" title="学科档案" @close="edit = undefined">
+        <Modal protect v-if="edit" title="学科档案" @close="edit = undefined">
           <form class="stack" @submit.prevent="save">
             <label>
               学科名称
@@ -492,8 +507,9 @@ async function remove() {
             <span>设置</span>
           </button>
         </nav>
-        <button class="fab-circle" @click="quick" id="quick-fab" aria-label="快捷操作">
-          <svg class="ico ico-lg" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>
+        <button class="fab-circle" @click="quick" id="quick-fab" :aria-label="action" :title="action">
+          <span v-if="tab === 'settings'" v-html="ICONS.sunMoon" />
+          <svg v-else class="ico ico-lg" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>
         </button>
       </div>
     </div>

@@ -8,9 +8,10 @@ for (const [subject, answer, solution] of [
     await p.getByText('跳过，先用本地功能').click();
     await p.click('#nav-study');
     await p.getByText(subject, { exact: true }).click();
+    await p.getByText('学习详情与高级设置').click();
     await p.getByLabel('依据或调整理由').fill('自主选择');
     await p.getByText('确认范围', { exact: true }).click();
-    await p.getByText('独立测试', { exact: true }).click();
+    await p.getByText('测测自己是否真的学会', { exact: true }).click();
     const helped = subject === '政治经济学';
     if (helped) await p.getByLabel(/使用了提示/).check();
     await p.getByLabel('原始作答').fill(answer);
@@ -39,6 +40,7 @@ for (const [subject, answer, solution] of [
     await p.getByLabel(/未见过/).check();
     await p.getByText('交卷', { exact: true }).click();
     await expect(p.getByText(solution, { exact: false }).first()).toBeVisible();
+    await p.getByText('学习详情与高级设置').click();
     await expect(p.getByText('暂定 · 未知 · ' + (helped ? 'L2' : 'L3'))).toBeVisible();
   });
 }

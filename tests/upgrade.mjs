@@ -72,6 +72,7 @@ try {
   await p.getByLabel(/独立完成/).check();
   await p.getByLabel(/未见过/).check();
   await p.getByText('交卷', { exact: true }).click();
+  await p.getByText('学习详情与高级设置').click();
   await p.getByText(/暂定 · 未知 · L3/).waitFor();
   const current = await read();
   assert.equal(current.version, 2);

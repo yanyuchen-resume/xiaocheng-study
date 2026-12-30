@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { ref } from 'vue';
+const input = ref<HTMLInputElement>();
+defineExpose({ pick: () => input.value?.click() });
 import { ICONS } from './art';
 defineProps<{ label: string; accept: string; disabled?: boolean; hint?: string }>();
 defineEmits<{ pick: [event: Event] }>();
@@ -12,6 +15,7 @@ defineEmits<{ pick: [event: Event] }>();
     </span>
     <span aria-hidden="true" v-html="ICONS.plus" />
     <input
+      ref="input"
       type="file"
       :aria-label="label"
       :accept="accept"
