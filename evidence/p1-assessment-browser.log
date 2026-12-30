@@ -1,0 +1,21 @@
+
+> e2e
+> playwright test assessment.spec teach.spec --timeout 25000
+
+[WebServer] (node:23692) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:23718) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 6 tests using 1 worker
+
+(node:23740) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 e2e/assessment.spec.ts:6:3 › 经济数学 交卷前隐藏解析，刷新保留声明 (1.2s)
+  ✓  2 e2e/assessment.spec.ts:6:3 › 政治经济学 交卷前隐藏解析，刷新保留声明 (1.2s)
+  ✓  3 e2e/teach.spec.ts:2:1 › 独立考试重载保持、不显示答案、提交后证据 (1.3s)
+  ✓  4 e2e/teach.spec.ts:22:1 › 兼容接口协议夹具与最小上下文 (1.6s)
+  ✓  5 e2e/teach.spec.ts:49:1 › 独立考试隔离已打开的另一窗口，停止后不得续题 (1.3s)
+  ✓  6 e2e/teach.spec.ts:85:1 › 教材按次授权，练习冻结评分且不作独立证据 (3.5s)
+
+  6 passed (12.9s)

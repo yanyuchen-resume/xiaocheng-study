@@ -5,7 +5,7 @@ import { grade } from './harness';
 const a = computed(() => s.value.paper!);
 const now = ref(Date.now()),
   independent = ref(false),
-  assisted = ref(false),
+  assisted = ref(!!a.value.usedHelp),
   novel = ref(false),
   busy = ref(false);
 const timer = setInterval(() => (now.value = Date.now()), 500);
@@ -17,6 +17,13 @@ const reasoning = ref(a.value.reasoning || '');
 const answers = ref([...a.value.answers]);
 function saveReasoning(value: string) {
   change((d) => (d.paper!.reasoning = value));
+}
+function recordHelp() {
+  independent.value = false;
+  assisted.value = true;
+  void change((d) => {
+    d.paper!.usedHelp = true;
+  });
 }
 function persist(i: number, value: string) {
   change((d) => (d.paper!.answers[i] = value));
@@ -30,6 +37,7 @@ async function submit(stop: boolean) {
       p = d.profiles.find((x) => x.subject === paper.subject)!;
     paper.answers = [...answers.value];
     paper.reasoning = reasoning.value;
+    if (assisted.value) paper.usedHelp = true;
     const e = grade(p, paper, independent.value, novel.value, stop, end);
     e.assisted = assisted.value && !independent.value;
     p.history.push(e);
@@ -53,8 +61,9 @@ watch(
     <div class="panel stack">
       <strong>{{ a.node }} · 自拟模拟</strong>
       <small>
-        整卷一题，填金额数字，不加单位。与标准数值相等得 1 分，否则 0 分。限时
-        {{ a.minutes }} 分钟，超时无效。无法核实是否见过原题或使用外援。
+        整卷一题，{{
+          a.questions[0].details?.rule ?? '填金额数字，不加单位。与标准数值相等得 1 分'
+        }}，否则 0 分。限时 {{ a.minutes }} 分钟，超时无效。无法核实是否见过原题或使用外援。
       </small>
       <span>剩余 {{ left }} 秒</span>
       <label v-for="(q, i) in a.questions">
@@ -62,7 +71,7 @@ watch(
         <input
           class="input"
           autocomplete="off"
-          inputmode="decimal"
+          :inputmode="q.details?.type === '单选' ? 'text' : 'decimal'"
           aria-label="原始作答"
           :value="answers[i]"
           maxlength="64"
@@ -80,12 +89,12 @@ watch(
         />
       </label>
       <label>
-        <input type="checkbox" v-model="independent" @change="assisted = false" />
+        <input type="checkbox" v-model="independent" :disabled="assisted" />
         独立完成，无提示、猜测或查阅
       </label>
       <label>
-        <input type="checkbox" v-model="assisted" @change="independent = false" />
-        使用了提示
+        <input type="checkbox" :checked="assisted" :disabled="assisted" @change="recordHelp" />
+        使用了提示（勾选后本卷仅作练习）
       </label>
       <label>
         <input type="checkbox" v-model="novel" />

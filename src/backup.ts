@@ -47,7 +47,12 @@ export function validate(s: State) {
         a.stopped,
         a.ended,
       );
-      requireValid(check.eligible === a.eligible && check.marks.join() === a.marks.join());
+      requireValid(
+        check.independent === a.independent &&
+          !(a.assisted && a.independent) &&
+          check.eligible === a.eligible &&
+          check.marks.join() === a.marks.join(),
+      );
       history.push(a);
     }
   }

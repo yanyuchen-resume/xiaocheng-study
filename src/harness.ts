@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { question, bank, canonical, correct } from './questions';
+export { node } from './questions';
 const id = z.uuid(),
   str = z.string(),
   positive = z.int().positive();
@@ -11,7 +13,6 @@ const scope = z.strictObject({
   time: positive,
 });
 export type Scope = z.infer<typeof scope>;
-const question = z.strictObject({ id, prompt: str, key: str, why: str, variant: str });
 export const errors = [
   '概念分类',
   '现实变化',
@@ -27,6 +28,7 @@ export const errors = [
 ] as const;
 const test = z.strictObject({
   reasoning: str.max(3000).optional(),
+  usedHelp: z.boolean().optional(),
 
   id,
   subject: id,
@@ -58,9 +60,19 @@ const generated = z.strictObject({
 });
 export function parseDrill(raw: string) {
   const value = generated.parse(JSON.parse(raw));
+  if (
+    (value.question.match(/[?？]/g)?.length ?? 0) > 1 ||
+    /^(?:答案|解析|提示)|(?:参考答案|正确选项|答案是|答案为)/m.test(value.question)
+  )
+    throw Error('题干无效');
   if (/(答案|解析|提示)\s*[:：]/.test(value.question) || value.question.includes(value.rubric))
     throw Error('题干可能泄题');
   return value;
+}
+export function validateReply(text: string) {
+  if (!text.trim() || text.length > 40000 || /[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(text))
+    throw Error('模型返回的文本无效');
+  return text;
 }
 export const profile = z.strictObject({
   subject: id,
@@ -95,7 +107,7 @@ export const profile = z.strictObject({
 });
 export type Profile = z.infer<typeof profile>;
 export const assessment = test;
-export const node = '资产负债与权益变动';
+
 export const uid = () => crypto.randomUUID();
 export function fresh(subject: string): Profile {
   return {
@@ -119,7 +131,6 @@ export function canTeach(p: Profile) {
 }
 export const pendingDrill = (p: Profile) => p.turns.find((x) => x.drill && !x.drill.completed);
 export function script(p: Profile, name: string, drill = false) {
-  const f = focus(p);
   if (!canTeach(p) || (drill && (p.mode === '快速答疑' || pendingDrill(p))))
     throw Error('请先设置范围或恢复学习');
   return [
@@ -162,47 +173,23 @@ export function wrong(p: Profile) {
   }
   return n;
 }
-const bank = [
-  [
-    '小城公司开业，所有者投入现金 8000 元，当日另借入 3000 元，忽略其他业务。期末所有者权益多少元？',
-    '8000',
-    '借款增加资产和负债，不增加权益。',
-  ],
-  [
-    '小城公司期初资产 18000 元，负债 7000 元。用银行存款归还 2000 元借款本金，其他不变。期末权益多少元？',
-    '11000',
-    '资产和负债同减，权益仍为 18000 − 7000。',
-  ],
-  [
-    '小城公司期末资产 35000 元，权益 26000 元。仅有一笔当期赊购设备增加负债 4000 元。期初负债多少元？',
-    '5000',
-    '期末负债 9000，减去本期增加 4000。',
-  ],
-  [
-    '小城公司期初资产 30000 元，本月负债净减少 3000 元，权益净增加 1000 元。期末资产多少元？',
-    '28000',
-    '资产变化等于负债与权益变化之和。',
-  ],
-  [
-    '小城公司期初权益 6000 元，期末资产 20000 元、负债 8500 元。期间无投资、分配和其他权益变动。净利润多少元？',
-    '5500',
-    '利润等于期末权益减期初权益。',
-  ],
-];
 export function freeze(p: Profile, minutes: number, now = Date.now()): Paper {
   const f = focus(p);
-  if (!canTeach(p) || pendingDrill(p) || p.mode === '快速答疑' || f?.node !== node)
-    throw Error('范围未锁定');
-  const i = p.history.length % bank.length;
-  const [prompt, key, why] = bank[i];
+  if (!canTeach(p) || pendingDrill(p) || p.mode === '快速答疑' || !f) throw Error('范围未锁定');
+  const pool = bank.filter((q) => q.details.node === f.node);
+  if (!pool.length) throw Error('没有当前节点的已核验题');
+  const attempted = p.history.filter((x) => x.node === f.node);
+  const q =
+    pool.find((q) => !attempted.some((h) => h.questions[0]?.variant === q.variant)) ??
+    pool[attempted.length % pool.length];
   return test.parse({
     id: uid(),
     subject: p.subject,
-    node,
+    node: f.node,
     scopeId: f.id,
     started: now,
     minutes,
-    questions: [{ id: uid(), prompt, key, why, variant: String(i) }],
+    questions: [{ id: uid(), ...q }],
     answers: [''],
   });
 }
@@ -216,6 +203,10 @@ export function grade(
 ): Evidence {
   if (p.subject !== a.subject || p.focus !== a.scopeId || p.history.some((x) => x.id === a.id))
     throw Error('会话冲突');
+  if (a.questions.length !== 1 || a.answers.length !== 1 || focus(p)?.node !== a.node)
+    throw Error('答卷范围不一致');
+  const spec = canonical(a.questions[0], a.node);
+  if (a.usedHelp) independent = false;
   const expired = now >= a.started + a.minutes * 60000 || now < a.started;
   const seen = p.history.some((h) =>
     h.questions.some((x) => x.prompt === a.questions[0].prompt || x.variant === a.questions[0].variant),
@@ -227,13 +218,7 @@ export function grade(
   );
   const marks = a.questions.map((q, i) => {
     const ans = a.answers[i]?.trim();
-    return stopped || expired
-      ? '无效'
-      : !ans
-        ? '未答'
-        : /^\d+(\.0+)?$/.test(ans) && Number(ans) === Number(q.key)
-          ? '正确'
-          : '错误';
+    return stopped || expired ? '无效' : !ans ? '未答' : correct(spec, ans) ? '正确' : '错误';
   });
   return evidence.parse({
     ...a,
@@ -248,6 +233,7 @@ export function grade(
       independent &&
       novel &&
       !seen &&
+      spec.details.evidence !== '识别' &&
       (!last || a.started - last >= 86400000) &&
       marks.every((x) => x === '正确'),
   });

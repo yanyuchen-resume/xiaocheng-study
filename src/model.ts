@@ -16,7 +16,7 @@ export const subject = z.strictObject({
 });
 export type Subject = z.infer<typeof subject>;
 export const schema = z.strictObject({
-  version: z.literal(1),
+  version: z.union([z.literal(1), z.literal(2)]).transform(() => 2 as const),
   rev: z.int().nonnegative(),
   theme: z.enum(['dark', 'light', 'system']),
   accent: z.enum(['ink-green', 'mist-blue', 'soft-lavender', 'warm-gray']),
@@ -52,7 +52,7 @@ export function initial(): State {
     books: [],
     courses: [],
     events: [],
-    version: 1,
+    version: 2,
     rev: 0,
     theme: 'dark',
     accent: 'ink-green',

@@ -11,7 +11,7 @@ import {
   focus,
   canTeach,
   level,
-  node,
+  validateReply,
   wrong,
   recurring,
   errors,
@@ -23,6 +23,7 @@ import {
   type Profile,
   type Scope,
 } from './harness';
+import { topicFor } from './questions';
 import { identify, price } from './providers';
 import { chat, locked, secretIn, localActive } from './gateway';
 import type { Subject } from './model';
@@ -32,8 +33,16 @@ const id = props.sub.id,
   base = fresh(id);
 const p = computed(() => s.value.profiles.find((x) => x.subject === id) || base);
 const f = computed(() => focus(p.value));
-const isAcc = computed(() => props.sub.name.includes('会计'));
-const topic = ref(f.value?.node || (isAcc.value ? node : '')),
+const supported = computed(() => topicFor(props.sub.name));
+const canAssess = computed(
+  () =>
+    !!supported.value &&
+    supported.value === f.value?.node &&
+    canTeach(p.value) &&
+    p.value.mode !== '快速答疑' &&
+    !pendingDrill(p.value),
+);
+const topic = ref(f.value?.node || supported.value),
   reason = ref(''),
   priority = ref<Scope['rank']>(f.value?.rank || '未知'),
   scope = ref<Scope['level']>(f.value?.level || '暂定');
@@ -177,7 +186,7 @@ async function lock() {
   }
 }
 async function start() {
-  if (req.value || !isAcc.value) return;
+  if (req.value || !canAssess.value) return;
   await change((d) => {
     if (d.paper) throw Error();
     d.paper = freeze(
@@ -232,9 +241,10 @@ async function send(drill = false) {
     if (signal.aborted) return;
     let exercise;
     try {
+      validateReply(result.text);
       exercise = drill ? parseDrill(result.text) : undefined;
     } catch {
-      error.value = '练习格式或题干校验失败，本轮未保存';
+      error.value = drill ? '练习格式或题干校验失败，本轮未保存' : '回复格式校验失败，本轮未保存';
       return;
     }
     if (
@@ -308,6 +318,7 @@ async function send(drill = false) {
         <select
           class="select"
           :value="p.mode"
+          :disabled="p.phase === '收尾'"
           @change="
             update((x) => (x.mode = ($event.target as HTMLSelectElement).value as Profile['mode']))
           "
@@ -394,14 +405,20 @@ async function send(drill = false) {
             {{ a.node }} · {{ a.level }} {{ a.rank }} · {{ a.reason }}
           </small>
         </details>
-        <div class="line" v-if="canTeach(p) && isAcc && f?.node === node">
+        <div class="line" v-if="canAssess">
           <label>
-            自拟填空 · 分钟
+            原创单题 · 分钟
             <input class="input" type="number" min="1" max="180" v-model="minutes" />
           </label>
           <button class="btn btn-primary" @click="start">独立测试</button>
         </div>
-        <small v-else>离线自拟测试目前仅支持会计学原理「{{ node }}」，请先确认范围。</small>
+        <small v-else>
+          {{
+            supported
+              ? '本学科离线测试支持「' + supported + '」，请先确认范围并完成待答练习。'
+              : '本学科暂无核验过的离线试题。'
+          }}
+        </small>
       </template>
       <template v-if="canTeach(p)">
         <div class="line">
@@ -544,7 +561,10 @@ async function send(drill = false) {
         原答 {{ recent.answers[0] || '未答' }} · 标准 {{ recent.questions[0].key }} ·
         {{ recent.questions[0].why }}
       </p>
-      <small>单题无法判断能否及格。新题独立声明且与最近讲解或测试隔开至少一天才可计 L3。</small>
+      <small>
+        单题无法判断能否及格。计算新题须独立完成且与最近讲解或测试隔开至少一天才可计
+        L3。单选仅作识别练习。
+      </small>
     </div>
     <details>
       <summary>学习档案 · 错题与复习</summary>
