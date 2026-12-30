@@ -223,7 +223,9 @@ async function send(drill = false) {
     return;
   }
   const current = v.mode === '快速答疑' ? '答疑' : f.value!.node;
+  follow = true;
   req.value = new AbortController();
+  nextTick(() => transcript.value?.scrollIntoView({ block: 'nearest' }));
   error.value = response.value = '';
   const signal = req.value.signal;
   try {
@@ -297,6 +299,7 @@ function jump(el?: HTMLElement) {
   });
 }
 function choose(label: Path | '复习巩固') {
+  if (req.value) return;
   if (label === '复习巩固' && records.value) {
     records.value.open = true;
     jump(records.value);
@@ -323,6 +326,15 @@ const connected = computed(
 );
 const continuing = computed(() => canTeach(p.value) || !!waiting.value || p.value.phase === '已停止');
 const transcript = ref<HTMLElement>();
+let frame = 0;
+function scheduleTail() {
+  if (!frame)
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      tail();
+    });
+}
+onUnmounted(() => cancelAnimationFrame(frame));
 let follow = true;
 function tail() {
   const el = transcript.value;
@@ -332,8 +344,17 @@ function scrolled() {
   const el = transcript.value;
   if (el) follow = el.scrollHeight - el.scrollTop - el.clientHeight < 30;
 }
-watch([response, () => p.value.turns.length], tail, { flush: 'post' });
-onMounted(tail);
+watch([response, () => p.value.turns.length], scheduleTail, { flush: 'post' });
+onMounted(() => {
+  tail();
+  if (p.value.phase === '已停止' || waiting.value) jump(desk.value);
+});
+watch(
+  () => props.citation,
+  (text) => {
+    if (text && canTeach(p.value)) jump(desk.value);
+  },
+);
 </script>
 <template>
   <StudyStart
@@ -353,10 +374,16 @@ onMounted(tail);
     </span>
     <span v-html="ICONS.chevron" />
   </button>
-  <template v-if="p.phase === '学习' && !waiting && !req">
+  <template v-if="p.phase === '学习' && !waiting">
     <div class="section-head"><h2 class="section-title">今天想怎么学？</h2></div>
     <div class="study-options">
-      <button class="action-row" v-for="[name, desc, icon] in options" :key="name" @click="choose(name)">
+      <button
+        class="action-row"
+        v-for="[name, desc, icon] in options"
+        :key="name"
+        :disabled="!!req"
+        @click="choose(name)"
+      >
         <span class="action-icon" aria-hidden="true" v-html="ICONS[icon]" />
         <span>
           <strong>{{ name }}</strong>
@@ -372,6 +399,9 @@ onMounted(tail);
       <button class="chip" v-if="continuing && p.phase !== '已停止'" @click="stop">停止学习</button>
     </div>
     <div class="panel stack">
+      <small v-if="citation && !canTeach(p)" role="status">
+        摘录已留在这里。先选一种学习方式，发送前可以查看或移除。
+      </small>
       <div v-if="f && p.mode !== '快速答疑'" class="stack">
         <strong>{{ f.node }}</strong>
         <small>
@@ -405,7 +435,7 @@ onMounted(tail);
       <div
         class="transcript"
         ref="transcript"
-        v-show="p.turns.length || req"
+        v-show="p.turns.some((t) => !t.drill || t.drill.completed) || req"
         @scroll="scrolled"
         role="region"
         aria-label="最近对话"
@@ -459,8 +489,156 @@ onMounted(tail);
       </div>
       <button v-if="req" class="chip" @click="req.abort()">取消请求</button>
       <fieldset class="stack" v-if="p.phase !== '已停止' && !waiting" :disabled="!!req">
+        <button
+          v-if="connected && !canTeach(p) && p.phase === '学习'"
+          class="btn btn-tonal"
+          @click="update((x) => (x.mode = '快速答疑'))"
+        >
+          直接问一个问题
+        </button>
+        <template v-if="p.mode !== '快速答疑'">
+          <button
+            v-if="p.phase === '收尾'"
+            class="chip"
+            @click="
+              update((x) => {
+                x.phase = '学习';
+                x.session = uid();
+              })
+            "
+          >
+            重新开始学习
+          </button>
+
+          <div class="line" v-if="canAssess">
+            <label>
+              作答时间（分钟）
+              <input class="input" type="number" min="1" max="180" v-model="minutes" />
+            </label>
+            <button
+              class="btn btn-primary"
+              :disabled="!Number.isInteger(minutes) || minutes < 1 || minutes > 180"
+              @click="start"
+            >
+              测测自己是否真的学会
+            </button>
+          </div>
+          <small v-else-if="f">
+            {{
+              supported
+                ? '本学科离线测试支持「' + supported + '」，从「刷题练习」选择这个知识点即可。'
+                : '本学科暂无核验过的离线试题。'
+            }}
+          </small>
+        </template>
+        <template v-if="canTeach(p)">
+          <div class="line">
+            <label>
+              <input
+                type="checkbox"
+                :checked="p.confused"
+                @change="update((x) => (x.confused = !x.confused))"
+              />
+              换个讲法
+            </label>
+            <label>
+              <input
+                type="checkbox"
+                :checked="p.fatigue"
+                @change="update((x) => (x.fatigue = !x.fatigue))"
+              />
+              疲劳
+            </label>
+          </div>
+          <small v-if="recurring(p)">
+            这个地方需要换种方式学习 · {{ recurring(p) }}。这次只对比一个变化。
+          </small>
+          <small v-else-if="wrong(p) >= 2">重复失误，改用更小的示范。错误原因尚待核实。</small>
+          <template v-if="s.provider && connected">
+            <textarea
+              class="textarea prompt"
+              aria-label="提问"
+              rows="2"
+              maxlength="4000"
+              v-model="ask"
+              placeholder="哪里没听懂？直接问我"
+            />
+            <div class="line">
+              <label>
+                <input type="checkbox" v-model="memory" />
+                连续教学
+              </label>
+              <button class="chip" v-if="!citation" :disabled="!ask.trim() || searching" @click="search">
+                {{ searching ? '检索中…' : '从本学科查教材' }}
+              </button>
+            </div>
+            <small v-if="memory">
+              本次可带上这个知识点的历史、学习记忆、进度、错题结果和阅读位置。请核对发送预览。
+            </small>
+            <small v-if="lookup">{{ lookup }}</small>
+            <pre
+              v-if="
+                excerpt
+              ">{{excerpt}}<button class="chip" @click="found=lookup='';emit('clear')">移除摘录</button></pre>
+            <details>
+              <summary>查看要发送的内容与高级设置</summary>
+              <label>
+                输入预算（估算 Token）
+                <select
+                  class="select"
+                  :value="p.budget ?? 4096"
+                  @change="
+                    update((x) => (x.budget = Number(($event.target as HTMLSelectElement).value)))
+                  "
+                >
+                  <option v-for="n in [1024, 2048, 4096, 8192, 16384]" :value="n">{{ n }}</option>
+                </select>
+              </label>
+              <small>
+                发送到
+                {{
+                  s.provider.base
+                }}。下方为答疑所用数据。生成练习会更换教学规则。历史回复和教材均视为未核实素材。
+              </small>
+              <pre style="max-height: 36dvh; overflow: auto">{{ preview.message }}</pre>
+              <small v-if="ask.trim()">{{ preview.summary }}</small>
+            </details>
+
+            <label>
+              <input type="checkbox" v-model="allow" />
+              同意本次向 {{ identify(s.provider.base)?.name || s.provider.base }} ·
+              {{ s.provider.model }} 发送学科、目标、学习内容与依据、教学偏好和问题{{
+                excerpt ? '，含上方摘录' : ''
+              }}{{ memory ? '，含学习记忆与历史' : '' }}。{{
+                localActive(s.provider.base) ? '经过本机启动器。' : ''
+              }}{{ price(identify(s.provider.base), s.provider.model) }}，可能扣费。
+            </label>
+            <button
+              class="btn btn-primary"
+              :disabled="!stopping && (!allow || !ask.trim() || searching)"
+              @click="send(false)"
+            >
+              {{ stopping ? '立即停止' : '发送' }}
+            </button>
+            <button
+              v-if="p.mode !== '快速答疑'"
+              class="chip"
+              :disabled="!allow || !ask.trim() || searching || stopping"
+              @click="send(true)"
+            >
+              按提问生成一道练习
+            </button>
+          </template>
+        </template>
         <details ref="advanced">
           <summary>学习详情与高级设置</summary>
+          <button
+            v-if="f && p.phase === '学习' && p.mode !== '快速答疑'"
+            class="text-btn"
+            @click="update((x) => (x.phase = '收尾'))"
+          >
+            只复习已学内容
+          </button>
           <div class="stack">
             <small v-if="f">
               {{ f.level }} · {{ p.mode === '期末应试' ? f.rank : '' }} · {{ level(p, f.node) }}
@@ -547,134 +725,6 @@ onMounted(tail);
             </template>
           </div>
         </details>
-        <template v-if="p.mode !== '快速答疑'">
-          <button
-            v-if="p.phase === '收尾'"
-            class="chip"
-            @click="
-              update((x) => {
-                x.phase = '学习';
-                x.session = uid();
-              })
-            "
-          >
-            重新开始学习
-          </button>
-          <button v-else-if="f" class="text-btn" @click="update((x) => (x.phase = '收尾'))">
-            只复习已学内容
-          </button>
-          <div class="line" v-if="canAssess">
-            <label>
-              作答时间（分钟）
-              <input class="input" type="number" min="1" max="180" v-model="minutes" />
-            </label>
-            <button class="btn btn-primary" @click="start">测测自己是否真的学会</button>
-          </div>
-          <small v-else-if="f">
-            {{
-              supported
-                ? '本学科离线测试支持「' + supported + '」，从「刷题练习」选择这个知识点即可。'
-                : '本学科暂无核验过的离线试题。'
-            }}
-          </small>
-        </template>
-        <template v-if="canTeach(p)">
-          <div class="line">
-            <label>
-              <input
-                type="checkbox"
-                :checked="p.confused"
-                @change="update((x) => (x.confused = !x.confused))"
-              />
-              换个讲法
-            </label>
-            <label>
-              <input
-                type="checkbox"
-                :checked="p.fatigue"
-                @change="update((x) => (x.fatigue = !x.fatigue))"
-              />
-              疲劳
-            </label>
-          </div>
-          <small v-if="recurring(p)">
-            这个地方需要换种方式学习 · {{ recurring(p) }}。这次只对比一个变化。
-          </small>
-          <small v-else-if="wrong(p) >= 2">重复失误，改用更小的示范。错误原因尚待核实。</small>
-          <template v-if="s.provider && connected">
-            <textarea
-              class="textarea"
-              aria-label="提问"
-              rows="2"
-              maxlength="4000"
-              v-model="ask"
-              placeholder="哪里没听懂？直接问我"
-            />
-            <div class="line">
-              <label>
-                <input type="checkbox" v-model="memory" />
-                连续教学
-              </label>
-              <button class="chip" v-if="!citation" :disabled="!ask.trim() || searching" @click="search">
-                {{ searching ? '检索中…' : '从本学科查教材' }}
-              </button>
-            </div>
-            <small v-if="memory">
-              本次可带上这个知识点的历史、学习记忆、进度、错题结果和阅读位置。请核对发送预览。
-            </small>
-            <small v-if="lookup">{{ lookup }}</small>
-            <pre
-              v-if="
-                excerpt
-              ">{{excerpt}}<button class="chip" @click="found=lookup='';emit('clear')">移除摘录</button></pre>
-            <details>
-              <summary>发送预览与上下文预算</summary>
-              <label>
-                输入预算（估算 Token）
-                <select
-                  class="select"
-                  :value="p.budget ?? 4096"
-                  @change="
-                    update((x) => (x.budget = Number(($event.target as HTMLSelectElement).value)))
-                  "
-                >
-                  <option v-for="n in [1024, 2048, 4096, 8192, 16384]" :value="n">{{ n }}</option>
-                </select>
-              </label>
-              <small>下方为答疑所用数据。生成练习会更换教学规则。历史回复和教材均视为未核实素材。</small>
-              <pre style="max-height: 36dvh; overflow: auto">{{ preview.message }}</pre>
-              <small v-if="ask.trim()">{{ preview.summary }}</small>
-            </details>
-
-            <label>
-              <input type="checkbox" v-model="allow" />
-              同意本次向 {{ identify(s.provider.base)?.name || '自定义接口' }} ·
-              {{ s.provider.model }}（{{ price(identify(s.provider.base), s.provider.model) }}）{{
-                localActive(s.provider.base) ? '经本机启动器发送至' : ''
-              }}
-              {{ s.provider.base }}（{{
-                locked(s.provider.base) ? '未填 Key' : '已解锁'
-              }}）发送学科、目标、范围与依据、教学偏好、本次问题和所示摘录{{
-                memory ? '，含上述学习记忆与历史' : ''
-              }}。额度耗尽可能扣费。
-            </label>
-            <button
-              class="btn btn-primary"
-              :disabled="!stopping && (!allow || !ask.trim() || searching)"
-              @click="send(false)"
-            >
-              {{ stopping ? '立即停止' : '发送' }}
-            </button>
-            <button
-              v-if="p.mode !== '快速答疑'"
-              class="chip"
-              :disabled="!allow || !ask.trim() || searching || stopping"
-              @click="send(true)"
-            >
-              按提问生成一道练习
-            </button>
-          </template>
-        </template>
       </fieldset>
       <div v-if="!connected && !waiting && p.phase !== '已停止'" class="stack">
         <small>
@@ -686,7 +736,7 @@ onMounted(tail);
       </div>
 
       <p role="alert" v-if="error">{{ error }}</p>
-      <div class="feedback" v-if="recent && !recent.stopped && recent.node === f?.node">
+      <div role="status" class="feedback" v-if="recent && !recent.stopped && recent.node === f?.node">
         <strong>
           最近一次测试 · {{ recent.independent ? '独立声明' : '辅助或未确认' }} · {{ recent.marks[0] }}
           {{ recent.marks[0] === '无效' ? '' : recent.marks[0] === '正确' ? '1/1' : '0/1' }}

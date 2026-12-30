@@ -173,7 +173,7 @@ const action = computed(
   () =>
     ({
       today: '添加考试或待办',
-      schedule: s.value.term ? '添加课程' : '学期设置',
+      schedule: s.value.term ? '添加课程' : '设置新学期',
       settings: '切换深浅色',
       study: sub.value ? '添加教材或复习资料' : '添加学科',
     })[tab.value],
@@ -250,7 +250,7 @@ async function remove() {
           </div>
           <header class="page-header">
             <div class="page-title-group">
-              <h1 class="page-title">{{ sub?.name || titles[tab] }}</h1>
+              <h1 class="page-title" aria-live="polite">{{ sub?.name || titles[tab] }}</h1>
               <div class="page-subtitle" v-if="tab === 'today'">
                 {{ now.getMonth() + 1 }}月{{ now.getDate() }}日 · 星期{{
                   '日一二三四五六'[now.getDay()]

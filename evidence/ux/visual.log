@@ -1,0 +1,32 @@
+
+> e2e
+> playwright test --grep 四页视觉|学生页只|已有档案在设置|首次引导与官方 --timeout 30000 --update-snapshots=changed
+
+[WebServer] (node:363) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:410) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 8 tests using 1 worker
+
+(node:473) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 e2e/byok.spec.ts:31:3 › 首次引导与官方步骤，跳过后可从设置重入 360 (1.9s)
+  ✓  2 e2e/byok.spec.ts:31:3 › 首次引导与官方步骤，跳过后可从设置重入 1280 (1.8s)
+  ✓  3 e2e/byok.spec.ts:211:3 › 已有档案在设置直接查看大学生权益并返回 320 (905ms)
+/root/workspace/xiaocheng-study/e2e/byok.spec.ts-snapshots/student-settings-light-linux.png is re-generated, writing actual.
+  ✓  4 e2e/byok.spec.ts:211:3 › 已有档案在设置直接查看大学生权益并返回 390 (1.2s)
+  ✓  5 e2e/byok.spec.ts:211:3 › 已有档案在设置直接查看大学生权益并返回 1280 (788ms)
+  ✓  6 e2e/byok.spec.ts:246:1 › 学生页只强调有效的抵扣金，未确认的七家可展开 (455ms)
+/root/workspace/xiaocheng-study/e2e/ui.spec.ts-snapshots/390-today-linux.png is re-generated, writing actual.
+/root/workspace/xiaocheng-study/e2e/ui.spec.ts-snapshots/390-schedule-linux.png is re-generated, writing actual.
+/root/workspace/xiaocheng-study/e2e/ui.spec.ts-snapshots/390-study-linux.png is re-generated, writing actual.
+/root/workspace/xiaocheng-study/e2e/ui.spec.ts-snapshots/390-settings-linux.png is re-generated, writing actual.
+  ✓  7 e2e/ui.spec.ts:20:3 › 四页视觉 390 (1.6s)
+/root/workspace/xiaocheng-study/e2e/ui.spec.ts-snapshots/1280-today-linux.png is re-generated, writing actual.
+/root/workspace/xiaocheng-study/e2e/ui.spec.ts-snapshots/1280-schedule-linux.png is re-generated, writing actual.
+/root/workspace/xiaocheng-study/e2e/ui.spec.ts-snapshots/1280-study-linux.png is re-generated, writing actual.
+/root/workspace/xiaocheng-study/e2e/ui.spec.ts-snapshots/1280-settings-linux.png is re-generated, writing actual.
+  ✓  8 e2e/ui.spec.ts:20:3 › 四页视觉 1280 (2.3s)
+
+  8 passed (14.2s)

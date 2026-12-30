@@ -239,7 +239,7 @@ const occupied = (room: string) =>
           </div>
           <div class="class-info-col">
             <div class="class-name">{{ c.n }}</div>
-            <div class="class-meta">{{ c.r }} · {{ c.t }}</div>
+            <div class="class-meta">{{ [c.r, c.t].filter(Boolean).join(' · ') }}</div>
           </div>
         </button>
       </div>
@@ -256,7 +256,8 @@ const occupied = (room: string) =>
       <div class="todo-list">
         <div v-for="e in events" class="todo-row" :class="{ done: e.done }">
           <button
-            aria-label="切换完成状态"
+            :aria-label="(e.done ? '标为未完成' : '标为已完成') + ' · ' + e.title"
+            :aria-pressed="e.done"
             class="check-circle"
             :class="{ checked: e.done }"
             @click="

@@ -74,13 +74,9 @@ textarea {
 .sort-select {
   appearance: none;
   padding-right: 36px;
-  background-image:
-    linear-gradient(45deg, transparent 50%, var(--text-secondary) 50%),
-    linear-gradient(135deg, var(--text-secondary) 50%, transparent 50%);
-  background-position:
-    calc(100% - 19px) 51%,
-    calc(100% - 14px) 51%;
-  background-size: 5px 5px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 18 18'%3E%3Cpath d='m4 7 5 5 5-5' fill='none' stroke='%23758378' stroke-width='1.8' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-position: right 12px center;
+  background-size: 18px;
   background-repeat: no-repeat;
 }
 @media (forced-colors: active) {
@@ -434,4 +430,148 @@ dialog.leaving::backdrop {
 :root[data-motion='reduce'] button:enabled:active,
 :root[data-motion='reduce'] .picker:active {
   transform: none;
+}
+.select.compact {
+  width: auto;
+  font-size: var(--caption);
+  border-radius: var(--radius-pill);
+}
+.section-title {
+  font-size: var(--heading);
+  font-weight: var(--strong);
+}
+.settings-chevron {
+  transition: transform var(--release) var(--soft);
+}
+:is(
+  .panel,
+  .action-row,
+  .settings-card,
+  .nav-capsule,
+  .input,
+  .select,
+  .textarea,
+  dialog,
+  .action-icon,
+  .empty-box,
+  .time-list
+) {
+  transition-property: background-color, color, border-color;
+  transition-duration: var(--theme);
+  transition-timing-function: var(--soft);
+}
+dialog {
+  transition-property: background-color, color, opacity, transform;
+  transition-duration: var(--theme), var(--theme), var(--travel), var(--travel);
+}
+dialog.leaving {
+  transition-duration: var(--dur-fast);
+}
+.settings-row {
+  white-space: normal;
+  gap: var(--space-md);
+}
+.settings-row .select {
+  flex-basis: 55%;
+}
+.prompt {
+  field-sizing: content;
+  min-height: 76px;
+  max-height: 30dvh;
+}
+.feedback,
+.saved {
+  animation: confirm-in var(--reward) var(--settle);
+}
+.saved {
+  display: block;
+  color: var(--success);
+}
+@keyframes confirm-in {
+  from {
+    opacity: var(--fade);
+    transform: scale(0.985);
+  }
+}
+.intro section,
+.transcript article,
+.reader article,
+.empty-box {
+  animation: quiet-in var(--release) var(--soft);
+}
+@keyframes quiet-in {
+  from {
+    opacity: var(--fade);
+  }
+}
+@supports selector(details::details-content) {
+  details::details-content {
+    opacity: 0;
+    transition:
+      opacity var(--expand) var(--soft),
+      content-visibility var(--dur-fast) allow-discrete;
+  }
+  details[open]::details-content {
+    opacity: 1;
+  }
+}
+[aria-busy='true']::before {
+  content: '';
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  border-radius: 50%;
+  vertical-align: middle;
+  margin-right: 8px;
+  border: 2px solid var(--primary);
+  border-right-color: transparent;
+  animation: busy 1s linear infinite;
+}
+@keyframes busy {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (max-height: 520px) and (max-width: 900px) {
+  body:has(:is(input, textarea):focus) .bottom-dock-wrap {
+    display: none;
+  }
+}
+@media (max-width: 360px) {
+  .action-row {
+    padding: var(--space-md);
+  }
+  .timetable-card {
+    overflow-x: auto;
+  }
+  .timetable-grid,
+  .tt-body {
+    min-width: 300px;
+  }
+  .settings-row {
+    padding-inline: 12px;
+  }
+  .bottom-dock-wrap {
+    padding-inline: 10px;
+  }
+}
+
+.check-circle {
+  position: relative;
+}
+.check-circle::before {
+  content: '';
+  position: absolute;
+  inset: -12px;
+}
+.page-subtitle {
+  font-size: var(--caption);
+}
+:root[data-motion='reduce'] details::details-content {
+  transition: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  details::details-content {
+    transition: none !important;
+  }
 }

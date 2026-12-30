@@ -17,7 +17,9 @@ const now = ref(new Date()),
 onUnmounted(() => clearInterval(timer));
 const today = computed(() => localDate(now.value));
 const choices = computed(() =>
-  s.value.profiles.filter((p) => focus(p) && p.mode !== '快速答疑' && p.phase !== '已停止'),
+  s.value.profiles.filter(
+    (p) => focus(p) && focus(p)?.level !== '暂缓' && p.mode !== '快速答疑' && p.phase !== '已停止',
+  ),
 );
 const live = computed(() =>
   s.value.plans
@@ -35,6 +37,14 @@ const windows = computed(() =>
         ([a, b]) => clock(a) + '–' + clock(b),
       )
     : [],
+);
+watch(
+  choices,
+  (rows) => {
+    if (!rows.some((x) => x.subject === subject.value))
+      subject.value = rows.length === 1 ? rows[0].subject : '';
+  },
+  { immediate: true },
 );
 function conflict(a: Plan) {
   return !free(s.value, a.date, min(a.start), min(a.end), a.id).some(

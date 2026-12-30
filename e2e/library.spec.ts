@@ -38,7 +38,7 @@ test('真实文本 PDF 及空白 PDF', async ({ page: p, context }) => {
       .setInputFiles({ name: 'book.pdf', mimeType: 'application/pdf', buffer: await source.pdf() });
     if (!text) {
       await expect(p.getByText(/未识别文字/)).toBeVisible();
-      await p.getByText('查看原版').click();
+      await p.getByRole('button', { name: '查看原版', exact: true }).click();
       await expect(p.locator('canvas')).toBeVisible();
       await expect(p.getByText('引用至提问')).toHaveCount(0);
       await p.getByText('关闭', { exact: true }).click();
@@ -101,4 +101,26 @@ test('原版 PDF 渲染图形、翻页、搜索、笔记及重开', async ({ pag
   await p.getByRole('button', { name: '1', exact: true }).click();
   await expect(p.locator('article')).toContainText('FIRST');
   await expect(p.getByText('蓝色图', { exact: true })).toBeVisible();
+});
+test('未保存的笔记能取消翻页，保存后才反馈成功', async ({ page: p }) => {
+  await p.goto('/');
+  await p.getByText('跳过，先用本地功能').click();
+  await p.click('#nav-study');
+  await p.getByText('经济数学').click();
+  await p.getByLabel('导入资料').setInputFiles({
+    name: 'book.md',
+    mimeType: 'text/plain',
+    buffer: Buffer.from('# 一\n123\n# 二\n456'),
+  });
+  await p.getByText('阅读', { exact: true }).click();
+  await p.getByPlaceholder('本页笔记').fill('未保存');
+  p.once('dialog', (d) => d.dismiss());
+  await p.getByText('下一页').click();
+  await expect(p.getByPlaceholder('本页笔记')).toHaveValue('未保存');
+  await expect(p.locator('dialog article')).toContainText('123');
+  await p.getByText('保存划线或笔记').click();
+  await expect(p.locator('dialog [role=status]')).toContainText('已保存在本机');
+  await p.getByText('下一页').click();
+  await expect(p.locator('dialog article')).toContainText('456');
+  await expect(p.locator('dialog [role=status]')).toHaveCount(0);
 });

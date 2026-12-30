@@ -1,0 +1,79 @@
+
+> build
+> vue-tsc --noEmit && vite build && node build-sw.mjs
+
+vite v7.3.8 building client environment for production...
+transforming...
+node_modules/zod/v4/core/regexes.js (74:0): A comment
+
+"/** Anchors a pattern source. The interpolation lives here rather than at the call site because
+ * esbuild will not drop a `@__PURE__` call whose own argument interpolates a variable, but it
+ * will drop `anchor(dateSource)`. Keeping it inline pinned `date` into every bundle. */"
+
+in "node_modules/zod/v4/core/regexes.js" contains an annotation that Rollup cannot interpret due to the position of the comment. The comment will be removed to avoid issues.
+node_modules/zod/v4/core/util.js (400:0): A comment
+
+"// Wrapped in a `@__PURE__` IIFE: esbuild never tree-shakes a top-level initializer that contains a member access on `Number`, so the bare object literal survived into every bundle."
+
+in "node_modules/zod/v4/core/util.js" contains an annotation that Rollup cannot interpret due to the position of the comment. The comment will be removed to avoid issues.
+✓ 156 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                              1.26 kB │ gzip:   0.66 kB
+dist/assets/pdf.worker.min-CIqJB0yW.mjs  1,271.92 kB
+dist/assets/index-DwHuSZBI.css              54.60 kB │ gzip:  11.60 kB
+dist/assets/index-Cd7Bg6Hq.js              337.09 kB │ gzip: 120.19 kB
+dist/assets/pdf-CSBJaSV9.js                450.84 kB │ gzip: 135.42 kB
+✓ built in 3.64s
+
+> e2e
+> playwright test library.spec.ts context.spec.ts motion.spec.ts ux.spec.ts --timeout 30000
+
+[WebServer] (node:29367) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:29432) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 10 tests using 1 worker
+
+(node:29459) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 e2e/context.spec.ts:2:1 › 重新进入后按次授权连续教学与教材，停止无需网络 (5.2s)
+  ✓   2 e2e/library.spec.ts:2:1 › Markdown 持久化、跨章、笔记、不执行标签 (3.2s)
+  ✘   3 e2e/library.spec.ts:28:1 › 真实文本 PDF 及空白 PDF (1.7s)
+(node:30030) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   4 e2e/library.spec.ts:51:1 › 原版 PDF 渲染图形、翻页、搜索、笔记及重开 (4.9s)
+  ✓   5 e2e/library.spec.ts:105:1 › 未保存的笔记能取消翻页，保存后才反馈成功 (2.0s)
+Chromium synthetic DOM clicks, milliseconds {"origin":23,"before":180.16122436523438,"after":180.16122436523438,"sameTrack":true,"supported":true,"long":[],"latency":[12.700000047683716,24.600000143051147,17.299999952316284,17.90000009536743,16.5,16.600000143051147,16.59999990463257,16.700000047683716,17.09999990463257,17.799999952316284,18.299999952316284,16.799999952316284,16.800000190734863,16.899999856948853],"gaps":[16.69999999999999,16.600000000000023,16.69999999999999,16.600000000000023,16.69999999999999,16.69999999999999,16.69999999999999,16.600000000000023,16.69999999999999,16.600000000000023,16.799999999999955,16.600000000000023,16.600000000000023,16.699999999999932,16.700000000000045,16.600000000000023,16.699999999999932,16.700000000000045,16.600000000000023,16.699999999999932,16.700000000000045,16.600000000000023,16.699999999999932,16.700000000000045,16.600000000000023,16.699999999999932,16.700000000000045,16.700000000000045,16.59999999999991,16.700000000000045,16.600000000000023,16.699999999999932,16.700000000000045,16.600000000000023,16.699999999999932,16.700000000000045,16.600000000000023,16.699999999999932,16.700000000000045,16.600000000000023,16.699999999999932,16.700000000000045,16.59999999999991,16.700000000000045,16.600000000000136,16.699999999999818,16.700000000000045,16.600000000000136,16.699999999999818,16.700000000000045,16.600000000000136,16.699999999999818,16.700000000000045,16.600000000000136,16.699999999999818,16.700000000000045,16.700000000000045,16.59999999999991,16.700000000000045,16.600000000000136,16.699999999999818,16.700000000000045,16.600000000000136,16.699999999999818,16.600000000000136,16.799999999999955,16.59999999999991,16.600000000000136,16.799999999999955,16.59999999999991,16.700000000000045],"fps":60,"over33ms":0}
+  ✓   6 e2e/motion.spec.ts:7:1 › 中断滑动、连续切换与实际帧间隔采样 (1.6s)
+  ✓   7 e2e/motion.spec.ts:62:1 › 动效偏好保留、系统优先、回到书架恢复滚动 (676ms)
+  ✓   8 e2e/motion.spec.ts:81:1 › 底部表单防误关、返回焦点、桌面居中、返回事件 (1.5s)
+  ✓   9 e2e/ux.spec.ts:9:1 › 首次使用 · 设学期、排课、考试、资料、复习、错题、恢复和计划 (6.3s)
+  ✓  10 e2e/ux.spec.ts:77:1 › 模型只返回建议，拒绝额外字段，未经确认不改目标范围 (2.8s)
+
+
+  1) e2e/library.spec.ts:28:1 › 真实文本 PDF 及空白 PDF ───────────────────────────────────────────────────
+
+    Error: locator.click: Error: strict mode violation: getByText('查看原版') resolved to 2 elements:
+        1) <small>教材 · 本地原件 · 未识别文字 （可查看原版，暂不能搜索）</small> aka getByText('教材 · 本地原件 · 未识别文字 （可查看原版，暂不能搜索）')
+        2) <button class="chip"> 查看原版 </button> aka getByRole('button', { name: '查看原版' })
+
+    Call log:
+      - waiting for getByText('查看原版')
+
+
+      39 |     if (!text) {
+      40 |       await expect(p.getByText(/未识别文字/)).toBeVisible();
+    > 41 |       await p.getByText('查看原版').click();
+         |                                 ^
+      42 |       await expect(p.locator('canvas')).toBeVisible();
+      43 |       await expect(p.getByText('引用至提问')).toHaveCount(0);
+      44 |       await p.getByText('关闭', { exact: true }).click();
+        at /root/workspace/xiaocheng-study/e2e/library.spec.ts:41:33
+
+    Error Context: test-results/library-真实文本-PDF-及空白-PDF/error-context.md
+
+  1 failed
+    e2e/library.spec.ts:28:1 › 真实文本 PDF 及空白 PDF ────────────────────────────────────────────────────
+  9 passed (33.5s)

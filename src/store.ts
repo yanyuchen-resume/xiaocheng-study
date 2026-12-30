@@ -60,6 +60,18 @@ export function change(
         table.put(next, 1),
         ...Array.from(files, ([k, v]) => (v ? fs.put(v, k) : fs.delete(k))),
       ]);
+      // Device-only recency is deliberately absent from backups.
+      if (replace || next.books.length < state.value.books.length) {
+        const keep = new Set(replace ? [] : next.books.map((b) => b.id));
+        for (const b of state.value.books)
+          if (!keep.has(b.id)) {
+            try {
+              localStorage.removeItem('xc-open-' + b.id);
+            } catch {
+              /* preferences unavailable */
+            }
+          }
+      }
       state.value = next;
       updates?.postMessage(next.rev);
       return true;

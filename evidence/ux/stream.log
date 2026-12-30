@@ -1,0 +1,17 @@
+
+> e2e
+> playwright test --grep 分段 SSE|真实文本 PDF --timeout 18000
+
+[WebServer] (node:30757) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:30778) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 2 tests using 1 worker
+
+(node:30832) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 e2e/library.spec.ts:28:1 › 真实文本 PDF 及空白 PDF (2.6s)
+  ✓  2 e2e/ux.spec.ts:112:1 › 分段 SSE · 读旧消息不被拉回，取消后没有半条历史 (2.4s)
+
+  2 passed (9.1s)

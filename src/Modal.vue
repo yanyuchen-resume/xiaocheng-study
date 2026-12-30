@@ -49,7 +49,14 @@ onBeforeUnmount(() => {
 </script>
 <template>
   <Teleport to="body">
-    <dialog ref="el" :class="{ reader }" :aria-label="title" @input="mark" @cancel.prevent="close">
+    <dialog
+      ref="el"
+      :class="{ reader }"
+      :aria-label="title"
+      @input="mark"
+      @click="($event.target as Element).closest('.segment') && mark()"
+      @cancel.prevent="close"
+    >
       <div class="section-head">
         <h2 class="section-title">{{ title }}</h2>
         <button class="text-btn" @click="close">关闭</button>

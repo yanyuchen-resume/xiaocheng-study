@@ -34,9 +34,27 @@ function loaded(n: number) {
   const book = current.value;
   if (book && book.pos >= n) void update(book.id, (x) => (x.pos = 0));
 }
+const saved = ref(false);
+watch(
+  [note, quote],
+  () => {
+    saved.value = false;
+  },
+  { flush: 'sync' },
+);
+function navigate(page: number, e?: Event) {
+  const b = current.value;
+  if (!b || page === b.pos) return;
+  if ((note.value || quote.value) && !confirm('这页还有未保存的笔记或划线，放弃后翻页吗？')) {
+    if (e) (e.target as HTMLSelectElement).value = String(b.pos);
+    return;
+  }
+  void update(b.id, (x) => (x.pos = page));
+}
 watch([opened, () => current.value?.pos], () => {
   quote.value = '';
   note.value = '';
+  saved.value = false;
 });
 function update(id: string, fn: (b: Book) => void, files?: Map<string, Blob | null>) {
   return change((d) => fn(d.books.find((x) => x.id === id)!), files);
@@ -112,6 +130,7 @@ async function read(b: Book) {
     facsimile.value = b.status !== '已索引';
     pages.value = facsimile.value ? [] : JSON.parse(await (await file(indexKey(b.id))).text());
     term.value = '';
+    if (!s.value.books.some((x) => x.id === b.id)) return;
     opened.value = b.id;
     try {
       localStorage.setItem('xc-open-' + b.id, String(Date.now()));
@@ -162,9 +181,11 @@ async function annotate(b: Book) {
   if (await update(b.id, (x) => x.notes.push(entry))) {
     note.value = '';
     quote.value = '';
+    saved.value = true;
   }
 }
 function cite(b: Book) {
+  if (note.value && !confirm('引用会关闭阅读器，放弃尚未保存的笔记吗？')) return;
   emit(
     'cite',
     b.title +
@@ -175,12 +196,13 @@ function cite(b: Book) {
       (quote.value || text.value).slice(0, 1500),
   );
   opened.value = '';
+  pages.value = [];
 }
 </script>
 <template>
   <div class="section-head">
     <h2 class="section-title">我的资料</h2>
-    <select class="chip" aria-label="资料类型" v-model="kind">
+    <select class="select compact" aria-label="资料类型" v-model="kind">
       <option>教材</option>
       <option>课件</option>
       <option>题库</option>
@@ -207,7 +229,8 @@ function cite(b: Book) {
     <small v-if="b.status === '无法解析'">请核对文件格式、文字编码或 PDF 密码，再重试。</small>
     <div class="line">
       <small>
-        {{ b.kind }} · 本地原件 · {{ b.status }} {{ b.status === '未识别文字' ? '（需 OCR）' : '' }}
+        {{ b.kind }} · 本地原件 · {{ b.status }}
+        {{ b.status === '未识别文字' ? '（暂不能搜索或引用）' : '' }}
       </small>
       <button v-if="b.status === '已索引'" class="chip active" @click="read(b)">阅读</button>
       <button v-else class="chip" :disabled="busy" @click="index(b)">重试解析</button>
@@ -260,20 +283,16 @@ function cite(b: Book) {
       class="select"
       aria-label="页或段"
       :value="current.pos"
-      @change="update(current.id, (b) => (b.pos = Number(($event.target as HTMLSelectElement).value)))"
+      @change="navigate(Number(($event.target as HTMLSelectElement).value), $event)"
     >
       <option v-for="i in count" :value="i - 1">
         {{ current.chapters[i - 1] || '第 ' + i + ' 页' }}
       </option>
     </select>
     <div class="line" v-if="pages.length">
-      <input class="input" placeholder="查找正文" v-model="term" />
+      <input class="input" aria-label="查找正文" placeholder="查找正文" v-model="term" />
       <small v-if="term">{{ matches.length }} 处匹配页</small>
-      <button
-        class="chip"
-        v-for="i in matches.slice(0, 30)"
-        @click="update(current.id, (b) => (b.pos = i))"
-      >
+      <button class="chip" v-for="i in matches.slice(0, 30)" @click="navigate(i)">
         {{ i + 1 }}
       </button>
     </div>
@@ -283,7 +302,7 @@ function cite(b: Book) {
       :id="current.id"
       :pos="current.pos"
       @loaded="loaded"
-      @jump="(page) => update(current!.id, (b) => (b.pos = page))"
+      @jump="navigate"
     />
     <article
       v-else
@@ -296,14 +315,8 @@ function cite(b: Book) {
       {{ text || '本页无可读文字' }}
     </article>
     <div class="line">
-      <button class="chip" :disabled="!current.pos" @click="update(current.id, (b) => b.pos--)">
-        上一页
-      </button>
-      <button
-        class="chip"
-        :disabled="current.pos + 1 >= count"
-        @click="update(current.id, (b) => b.pos++)"
-      >
+      <button class="chip" :disabled="!current.pos" @click="navigate(current.pos - 1)">上一页</button>
+      <button class="chip" :disabled="current.pos + 1 >= count" @click="navigate(current.pos + 1)">
         下一页
       </button>
       <button class="chip" v-if="!facsimile" @click="mark">选取划线</button>
@@ -311,14 +324,13 @@ function cite(b: Book) {
     </div>
     <template v-if="count">
       <mark>{{ quote }}</mark>
-      <textarea class="textarea" placeholder="本页笔记" v-model="note" />
+      <textarea class="textarea" aria-label="本页笔记" placeholder="本页笔记" v-model="note" />
       <button class="text-btn" :disabled="!quote && !note" @click="annotate(current)">
         保存划线或笔记
       </button>
+      <small v-if="saved" class="saved" role="status">✓ 已保存在本机</small>
       <div v-for="n in current.notes" class="line">
-        <button class="chip" @click="update(current.id, (b) => (b.pos = n.page))">
-          第 {{ n.page + 1 }} 页
-        </button>
+        <button class="chip" @click="navigate(n.page)">第 {{ n.page + 1 }} 页</button>
         <mark>{{ n.quote }}</mark>
         <span>{{ n.text }}</span>
         <button
