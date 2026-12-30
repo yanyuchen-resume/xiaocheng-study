@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, onUnmounted, onMounted, watch } from 'vue';
+import { computed, ref, onBeforeUnmount, onMounted, watch } from 'vue';
 import { state, change, currentRevision } from './store';
 import {
   chat,
@@ -15,7 +15,7 @@ import {
 } from './gateway';
 import { available, identify, price, chinaDate } from './providers';
 const props = defineProps<{ preset?: string; model?: string; guided?: boolean }>();
-const emit = defineEmits<{ learn: []; guide: [] }>();
+const emit = defineEmits<{ learn: []; guide: []; busy: [boolean] }>();
 const c = ref<Config>({ base: '', model: '', stream: true });
 const secret = ref(''),
   status = ref(''),
@@ -94,7 +94,8 @@ onMounted(async () => {
     } catch {}
   }
 });
-onUnmounted(() => {
+onBeforeUnmount(() => {
+  emit('busy', false);
   clearInterval(timer);
   req.value?.abort();
   secret.value = '';
@@ -130,6 +131,7 @@ async function submit(test: boolean) {
   }
   const controller = new AbortController();
   req.value = controller;
+  emit('busy', true);
   connected.value = false;
   status.value = test ? '正在测试…' : '正在保存…';
   try {
@@ -182,6 +184,7 @@ async function submit(test: boolean) {
       e instanceof Error && !(e instanceof DOMException) ? e.message : '未能核实本机档案，请刷新重试';
   } finally {
     req.value = undefined;
+    emit('busy', false);
   }
 }
 </script>

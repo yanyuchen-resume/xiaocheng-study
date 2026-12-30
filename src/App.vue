@@ -10,7 +10,7 @@ import Guide from './Guide.vue';
 import Library from './Library.vue';
 import { indexKey } from './library';
 import Schedule from './Schedule.vue';
-import { computed, ref, watchEffect, watch, onUnmounted } from 'vue';
+import { computed, ref, watchEffect, watch, onUnmounted, nextTick } from 'vue';
 import { state as s, change, stale } from './store';
 import { ICONS, getCoverSvg } from './art';
 import { uuid, motifs, type Subject } from './model';
@@ -55,15 +55,22 @@ function firstVisit() {
     return true;
   }
 }
-const guide = ref(firstVisit());
+const guide = ref<'home' | 'student' | null>(firstVisit() ? 'home' : null);
+const providerBusy = ref(false);
+function openStudentGuide() {
+  guide.value = 'student';
+  window.scrollTo(0, 0);
+}
 function leaveGuide(learn = false) {
   try {
     localStorage.setItem('xc-guide-v1', 'seen');
   } catch {
     /* IndexedDB still works without a preference */
   }
-  guide.value = false;
+  const fromStudents = guide.value === 'student';
+  guide.value = null;
   if (learn) go('study');
+  else if (fromStudents) nextTick(() => document.getElementById('student-benefits')?.focus());
   window.scrollTo(0, 0);
 }
 const now = ref(new Date()),
@@ -185,7 +192,12 @@ async function remove() {
     </div>
   </main>
   <Exam v-else-if="s.paper" />
-  <Guide v-else-if="guide" @close="leaveGuide()" @learn="leaveGuide(true)" />
+  <Guide
+    v-else-if="guide"
+    :student-entry="guide === 'student'"
+    @close="leaveGuide()"
+    @learn="leaveGuide(true)"
+  />
   <template v-else>
     <div class="app-shell">
       <main class="tab-view active" :key="tab">
@@ -301,6 +313,25 @@ async function remove() {
               <span v-html="ICONS[entry.icon]" />
               {{ entry.title }}
             </h2>
+            <button
+              v-if="entry.color === 'ai'"
+              type="button"
+              id="student-benefits"
+              class="settings-row settings-card student-benefits"
+              :disabled="providerBusy"
+              @click="openStudentGuide"
+            >
+              <span class="settings-icon-badge" aria-hidden="true">
+                <svg class="ico" viewBox="0 0 24 24">
+                  <path d="m2 9 10-5 10 5-10 5L2 9Zm4 2v5q6 5 12 0v-5m4-2v7" />
+                </svg>
+              </span>
+              <span class="settings-row-text">
+                <strong>大学生权益</strong>
+                <small>查看学生认证与 AI 额度领取指南</small>
+              </span>
+              <span aria-hidden="true" v-html="ICONS.chevron" />
+            </button>
             <details class="settings-card">
               <summary class="settings-row">
                 <span :class="'settings-icon-badge badge-' + entry.color" v-html="ICONS[entry.badge]" />
@@ -310,7 +341,12 @@ async function remove() {
                 </div>
                 <span class="settings-chevron" v-html="ICONS.chevron" />
               </summary>
-              <Provider @learn="go('study')" @guide="guide = true" v-if="entry.color === 'ai'" />
+              <Provider
+                @learn="go('study')"
+                @guide="guide = 'home'"
+                @busy="providerBusy = $event"
+                v-if="entry.color === 'ai'"
+              />
               <Data v-else />
             </details>
           </div>

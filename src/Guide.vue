@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, onUnmounted, nextTick } from 'vue';
+import { computed, ref, onMounted, onUnmounted, nextTick } from 'vue';
 import { ICONS } from './art';
 import {
   readCatalog,
@@ -15,13 +15,14 @@ import {
 } from './providers';
 import { state } from './store';
 import ProviderForm from './Provider.vue';
+const props = defineProps<{ studentEntry?: boolean }>();
 const emit = defineEmits<{ close: []; learn: [] }>();
 const paths = [
   { id: 'student', title: '我是大学生', desc: '查学生权益，按步骤领取抵扣金', icon: 'book' },
   { id: 'free', title: '我想使用免费模型', desc: '免学生认证，查免费型号和新人额度', icon: 'spark' },
   { id: 'key', title: '我已有 API Key', desc: '选择服务商，粘贴密钥并测试连接', icon: 'key' },
 ] as const;
-const route = ref<'student' | 'free' | 'key' | 'home'>('home');
+const route = ref<'student' | 'free' | 'key' | 'home'>(props.studentEntry ? 'student' : 'home');
 const detail = ref<{ p: Provider; b: Benefit }>(),
   setup = ref(false);
 const today = ref(chinaDate());
@@ -59,9 +60,14 @@ function top() {
     heading.value?.focus({ preventScroll: true });
   });
 }
+onMounted(() => {
+  if (props.studentEntry) top();
+});
 function back() {
   if (setup.value) setup.value = false;
   else if (detail.value) detail.value = undefined;
+  else if (route.value === 'free' && props.studentEntry) route.value = 'student';
+  else if (props.studentEntry) return emit('close');
   else route.value = 'home';
   top();
 }
@@ -75,7 +81,7 @@ const preset = computed(
   <main class="intro" :class="{ home: route === 'home' }">
     <header class="line">
       <button v-if="route !== 'home'" class="chip" @click="back">返回</button>
-      <button class="text-btn" style="margin-left: auto" @click="emit('close')">
+      <button v-if="!studentEntry" class="text-btn" style="margin-left: auto" @click="emit('close')">
         跳过，先用本地功能
       </button>
     </header>

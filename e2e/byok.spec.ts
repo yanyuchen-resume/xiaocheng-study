@@ -207,3 +207,40 @@ test('取消和更改地址不会保存或串用旧凭据', async ({ page: p }) 
   await expect(p.getByRole('status')).toContainText('已取消');
   expect((await archive(p)).provider).toBeUndefined();
 });
+
+for (const width of [320, 390, 1280]) {
+  test('已有档案在设置直接查看大学生权益并返回 ' + width, async ({ page: p }) => {
+    await p.setViewportSize({ width, height: 844 });
+    await first(p);
+    await p.getByText('跳过，先用本地功能').click();
+    await p.click('#nav-settings');
+    const selects = p.locator('.settings-row select');
+    await selects.first().selectOption('light');
+    await selects.last().selectOption('mist-blue');
+    await expect(p.locator('html')).toHaveAttribute('data-accent', 'mist-blue');
+    const before = await archive(p);
+    await p.reload();
+    await p.click('#nav-settings');
+    const card = p.getByRole('button', { name: /大学生权益/ });
+    await expect(card).toBeInViewport({ ratio: 1 });
+    await expect(p.getByLabel('模型服务商')).not.toBeVisible();
+    await fits(p);
+    if (width === 390) {
+      await expect(p).toHaveScreenshot('student-settings-light.png', { animations: 'disabled' });
+    }
+    await card.press('Enter');
+    const students = p.getByRole('heading', { name: '大学生权益' });
+    await expect(students).toBeFocused();
+    await p.getByText('阿里云百炼', { exact: true }).click();
+    await expect(p.locator('ol a').filter({ hasText: '验证学生身份' })).toBeVisible();
+    const back = p.getByRole('button', { name: '返回', exact: true });
+    await back.click();
+    await p.getByText('查看无需学生认证的方案').click();
+    await expect(p.getByRole('heading', { name: '免费模型与新人额度' })).toBeVisible();
+    await back.click();
+    await expect(students).toBeVisible();
+    await back.click();
+    await expect(card).toBeFocused();
+    expect(await archive(p)).toEqual(before);
+  });
+}
