@@ -286,3 +286,152 @@ label:has(> input[type='checkbox']) {
   border-radius: var(--radius-md);
   background: var(--surface-1);
 }
+/* Persistent dock. Its grid never depends on the selected view. */
+.nav-capsule {
+  position: relative;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.nav-track {
+  position: absolute;
+  inset: 6px auto 6px 6px;
+  width: calc((100% - 12px) / 4);
+  background: var(--primary-container);
+  border-radius: var(--radius-pill);
+  transition:
+    transform var(--travel) var(--glide),
+    background-color var(--theme) var(--soft);
+}
+.nav-item,
+.nav-item.active {
+  position: relative;
+  background: transparent;
+  font-weight: 600;
+  font-size: 0.75rem;
+  transition: color var(--release) var(--soft);
+}
+:root button:enabled,
+.picker {
+  transition:
+    transform var(--release) var(--glide),
+    color var(--theme) var(--soft),
+    background-color var(--theme) var(--soft);
+}
+:root button:enabled:active,
+.picker:active {
+  transform: scale(var(--down));
+  transition-duration: var(--press);
+}
+:root :is(.action-row, .subject-card, .today-class-item, .resume-card):active {
+  --down: 0.988;
+}
+:root button:disabled:active {
+  transform: none;
+}
+.page-enter-active,
+.page-leave-active {
+  transition:
+    opacity var(--travel) var(--soft),
+    transform var(--travel) var(--glide);
+}
+.page-enter-from {
+  opacity: var(--fade);
+  transform: translateX(calc(var(--step) * var(--direction))) scale(0.995);
+}
+.page-leave-active {
+  position: absolute;
+  inset: calc(16px + var(--safe-top)) 16px auto;
+  pointer-events: none;
+  transition-duration: var(--dur-fast);
+  max-height: 100dvh;
+  overflow: hidden;
+}
+.page-leave-to {
+  opacity: 0;
+  transform: translateX(calc(-1 * var(--step) * var(--direction)));
+}
+@media (min-width: 680px) {
+  .page-leave-active {
+    inset: 28px 28px auto;
+  }
+}
+html:has(dialog[open]),
+body:has(dialog[open]) {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+dialog {
+  max-height: min(90dvh, calc(var(--visible, 100dvh) - 16px - var(--safe-top)));
+  overflow: auto;
+  overscroll-behavior: contain;
+  transition:
+    opacity var(--travel) var(--soft),
+    transform var(--travel) var(--glide);
+  --closed: translateY(var(--step)) scale(0.98);
+}
+dialog > .section-head {
+  margin: 0 0 var(--space-md);
+  gap: var(--space-md);
+}
+dialog > .section-head button {
+  flex: none;
+}
+dialog > .section-head h2 {
+  font-size: 1.25rem;
+}
+dialog::backdrop {
+  background: rgba(0, 0, 0, 0.42);
+  transition: opacity var(--travel) var(--soft);
+}
+dialog.leaving {
+  opacity: 0;
+  transform: var(--closed);
+  pointer-events: none;
+}
+dialog.leaving::backdrop {
+  opacity: 0;
+}
+dialog.leaving,
+dialog.leaving::backdrop {
+  transition-duration: var(--dur-fast);
+}
+@starting-style {
+  dialog[open] {
+    opacity: 0;
+    transform: var(--closed);
+  }
+  dialog[open]::backdrop {
+    opacity: 0;
+  }
+}
+@media (max-width: 679px) {
+  dialog {
+    width: 100%;
+    max-width: none;
+    margin: auto auto 0;
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+    padding: var(--space-lg) var(--space-xl) calc(var(--space-xl) + var(--safe-bottom));
+    --closed: translateY(calc(3 * var(--step)));
+  }
+  dialog.reader {
+    height: var(--visible, 100dvh);
+    max-height: 100dvh;
+    padding: calc(var(--safe-top) + 12px) 16px calc(var(--safe-bottom) + 16px);
+    border-radius: 0;
+    --closed: scale(0.98);
+  }
+}
+.time-list {
+  background: var(--surface-1);
+  padding: var(--space-sm) var(--space-lg);
+  border-radius: var(--radius-md);
+}
+@media (prefers-reduced-motion: reduce) {
+  :root button:enabled:active,
+  .picker:active {
+    transform: none;
+  }
+}
+:root[data-motion='reduce'] button:enabled:active,
+:root[data-motion='reduce'] .picker:active {
+  transform: none;
+}

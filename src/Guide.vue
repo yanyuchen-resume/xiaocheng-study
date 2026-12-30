@@ -77,6 +77,13 @@ function back() {
   else route.value = 'home';
   top();
 }
+function systemBack(e: Event) {
+  e.preventDefault();
+  if (route.value === 'home') emit('close');
+  else back();
+}
+onMounted(() => window.addEventListener('study-back', systemBack));
+onUnmounted(() => window.removeEventListener('study-back', systemBack));
 const preset = computed(
   () =>
     selected.value?.id ??

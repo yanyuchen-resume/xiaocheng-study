@@ -39,7 +39,7 @@ test('首次使用 · 设学期、排课、考试、资料、复习、错题、�
   await click(p, '确认日期并保存');
   await expect(p.locator('.todo-title')).toHaveText('经济数学期末');
   await click(p, '去选一门课');
-  await click(p, '经济数学');
+  await p.getByRole('button', { name: /经济数学 数学与统计/ }).click();
   await expect(p.getByLabel('依据或调整理由')).toBeHidden();
   await p
     .getByLabel('导入资料')
@@ -94,7 +94,7 @@ test('模型只返回建议，拒绝额外字段，未经确认不改目标范�
   await click(p, '保存配置');
   await p.getByText(/已保存配置/).waitFor();
   await p.click('#nav-study');
-  await click(p, '经济数学');
+  await p.getByRole('button', { name: /经济数学 数学与统计/ }).click();
   await click(p, '系统学习');
   await p.getByLabel('说说你的目标').fill('想复习求导');
   expect(requests).toEqual([]);

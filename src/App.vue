@@ -109,8 +109,7 @@ watch(
   () => s.value.paper,
   (next, old) => {
     if (!next && old) {
-      go('study');
-      active.value = old.subject;
+      go('study', old.subject);
     }
   },
 );
@@ -128,17 +127,44 @@ function darkTheme() {
   return document.documentElement.dataset.theme === 'dark';
 }
 function toggleTheme() {
-  const root = document.documentElement;
-  root.classList.add('theme-fade');
   change((d) => (d.theme = darkTheme() ? 'light' : 'dark'));
-  window.setTimeout(() => root.classList.remove('theme-fade'), 340);
 }
-function go(t: string) {
+const tabs = ['today', 'schedule', 'study', 'settings'];
+const direction = ref(1);
+const offsets = new Map<string, number>();
+function go(t: string, id = '') {
+  const from = tab.value;
+  const origin = active.value || from;
+  const target = id || t;
+  if (origin === target) {
+    window.scrollTo(0, 0);
+    return;
+  }
+  offsets.set(origin, window.scrollY);
+  direction.value = t === from ? (id ? 1 : -1) : tabs.indexOf(t) > tabs.indexOf(from) ? 1 : -1;
   citation.value = '';
   tab.value = t;
-  active.value = '';
-  window.scrollTo(0, 0);
+  active.value = id;
+  nextTick(() => {
+    if (target === (active.value || tab.value)) window.scrollTo(0, id ? 0 : offsets.get(target) || 0);
+  });
 }
+function retire(node: Element) {
+  node.setAttribute('inert', '');
+  node.setAttribute('aria-hidden', 'true');
+}
+function back(e: Event) {
+  if (guide.value || s.value.paper || stale.value) return;
+  if (active.value) {
+    go('study');
+    e.preventDefault();
+  } else if (tab.value !== 'today') {
+    go('today');
+    e.preventDefault();
+  }
+}
+window.addEventListener('study-back', back);
+onUnmounted(() => window.removeEventListener('study-back', back));
 function add() {
   edit.value = { id: uuid(), name: '', category: '其他', cover: 0, recent: 0 };
 }
@@ -153,8 +179,7 @@ const action = computed(
     })[tab.value],
 );
 function openSubject(id: string) {
-  go('study');
-  active.value = id;
+  go('study', id);
   change((d) => (d.subjects.find((a) => a.id === id)!.recent = Date.now()));
 }
 function quick() {
@@ -217,238 +242,240 @@ async function remove() {
     @learn="leaveGuide(true)"
   />
   <template v-else>
-    <div class="app-shell">
-      <main class="tab-view active" :key="tab">
-        <div role="status" class="panel" v-if="updateReady">
-          更新已就绪。保存当前内容后，关闭所有小城 Study 窗口和标签页，重新打开即可更新。
-        </div>
-        <header class="page-header">
-          <div class="page-title-group">
-            <h1 class="page-title">{{ sub?.name || titles[tab] }}</h1>
-            <div class="page-subtitle" v-if="tab === 'today'">
-              {{ now.getMonth() + 1 }}月{{ now.getDate() }}日 · 星期{{
-                '日一二三四五六'[now.getDay()]
-              }}
-              · {{ termLabel }}
-            </div>
-            <div class="page-subtitle" v-if="tab === 'study'">
-              {{ sub?.category || s.subjects.length + ' 门学科 · 本地优先' }}
-            </div>
+    <div class="app-shell" :style="{ '--direction': direction }">
+      <Transition name="page" appear @before-leave="retire">
+        <main class="tab-view active" :key="active || tab">
+          <div role="status" class="panel" v-if="updateReady">
+            更新已就绪。保存当前内容后，关闭所有小城 Study 窗口和标签页，重新打开即可更新。
           </div>
-          <div class="header-actions">
-            <button
-              v-if="sub"
-              class="chip"
-              @click="
-                active = '';
-                citation = '';
-              "
-            >
-              书架
-            </button>
-            <button
-              v-if="tab !== 'settings'"
-              class="icon-btn"
-              aria-label="切换深浅色"
-              @click="toggleTheme"
-              v-html="ICONS.sunMoon"
-            />
-          </div>
-        </header>
-        <button
-          v-if="last && lastProfile && !sub && (tab === 'today' || tab === 'study')"
-          class="resume-card"
-          @click="openSubject(last.id)"
-        >
-          <div
-            class="resume-cover"
-            :class="'cc-' + ((last.cover % 6) + 1)"
-            v-html="getCoverSvg(motifs[last.cover])"
-          />
-          <div class="resume-body">
-            <div class="resume-kicker">继续学习 · {{ lastProfile.mode }}</div>
-            <h2 class="resume-title">{{ last.name }}</h2>
-            <p class="resume-sub">{{ focus(lastProfile)?.node || lastProfile.goal }}</p>
-            <span class="pill pill-neutral">{{ lastProfile.phase }}</span>
-          </div>
-          <span class="resume-play" v-html="ICONS.play" />
-        </button>
-        <Schedule
-          v-if="tab === 'today' || tab === 'schedule'"
-          ref="schedule"
-          :today="tab === 'today'"
-          @go="go('schedule')"
-        >
-          <Planner @start="openSubject" @learn="go('study')" @schedule="go('schedule')" />
-        </Schedule>
-        <section v-if="tab === 'settings'" class="settings-grid-desktop">
-          <div>
-            <h2 class="settings-group-head">外观</h2>
-            <div class="settings-card">
-              <label class="settings-row">
-                主题
-                <select
-                  class="select"
-                  :value="s.theme"
-                  @change="
-                    change(
-                      (d) => (d.theme = ($event.target as HTMLSelectElement).value as typeof s.theme),
-                    )
-                  "
-                >
-                  <option value="system">跟随系统</option>
-                  <option value="dark">深色</option>
-                  <option value="light">浅色</option>
-                </select>
-              </label>
-              <label class="settings-row">
-                主题色
-                <select
-                  class="select"
-                  :value="s.accent"
-                  @change="
-                    change(
-                      (d) => (d.accent = ($event.target as HTMLSelectElement).value as typeof s.accent),
-                    )
-                  "
-                >
-                  <option value="ink-green">墨绿</option>
-                  <option value="mist-blue">雾蓝</option>
-                  <option value="soft-lavender">薰衣草</option>
-                  <option value="warm-gray">暖灰</option>
-                </select>
-              </label>
-              <label class="settings-row">
-                动效
-                <select class="select" v-model="motion">
-                  <option value="standard">标准</option>
-                  <option value="simple">简洁</option>
-                  <option value="reduce">减少动态效果</option>
-                </select>
-              </label>
-            </div>
-          </div>
-          <div v-for="entry in entries" :key="entry.title">
-            <h2 class="settings-group-head">
-              <span v-html="ICONS[entry.icon]" />
-              {{ entry.title }}
-            </h2>
-            <button
-              v-if="entry.color === 'ai'"
-              type="button"
-              id="student-benefits"
-              class="settings-row settings-card student-benefits"
-              :disabled="providerBusy"
-              @click="openStudentGuide"
-            >
-              <span class="settings-icon-badge" aria-hidden="true">
-                <svg class="ico" viewBox="0 0 24 24">
-                  <path d="m2 9 10-5 10 5-10 5L2 9Zm4 2v5q6 5 12 0v-5m4-2v7" />
-                </svg>
-              </span>
-              <span class="settings-row-text">
-                <strong>大学生权益</strong>
-                <small>查看学生认证与 AI 额度领取指南</small>
-              </span>
-              <span aria-hidden="true" v-html="ICONS.chevron" />
-            </button>
-            <details class="settings-card">
-              <summary class="settings-row">
-                <span :class="'settings-icon-badge badge-' + entry.color" v-html="ICONS[entry.badge]" />
-                <div class="settings-row-text">
-                  <div class="settings-row-title">{{ entry.label }}</div>
-                  <div class="settings-row-desc">{{ entry.desc }}</div>
-                </div>
-                <span class="settings-chevron" v-html="ICONS.chevron" />
-              </summary>
-              <Provider
-                @learn="go('study')"
-                @guide="guide = 'home'"
-                @busy="providerBusy = $event"
-                v-if="entry.color === 'ai'"
-              />
-              <Data v-else />
-            </details>
-          </div>
-        </section>
-        <section v-if="sub">
-          <Library ref="picker" :key="sub.id" :subject="sub.id" @cite="citation = $event" />
-          <Tutor
-            :key="'tutor-' + sub.id"
-            :sub="sub"
-            :citation="citation"
-            @clear="citation = ''"
-            @connect="guide = 'home'"
-          />
-          <div class="line">
-            <button class="chip" @click="edit = { ...sub }">编辑学科</button>
-            <button class="text-btn" @click="remove">删除学科</button>
-          </div>
-        </section>
-        <section v-else-if="tab === 'study'">
-          <div class="section-head">
-            <h2 class="section-title">书架</h2>
-            <button class="text-btn" @click="add">添加学科</button>
-          </div>
-          <div class="shelf-toolbar">
-            <div class="search-box">
-              <input type="search" placeholder="搜索学科…" aria-label="搜索学科" v-model="query" />
-            </div>
-            <select class="sort-select" aria-label="排序" v-model="sort">
-              <option>最近</option>
-              <option>名称</option>
-            </select>
-          </div>
-          <div class="chip-scroll" style="margin-bottom: 16px">
-            <button
-              class="chip"
-              v-for="c in new Set(['全部', ...s.subjects.map((x) => x.category)])"
-              :class="{ active: filter === c }"
-              @click="filter = c"
-            >
-              {{ c }}
-            </button>
-          </div>
-          <div class="subject-shelf">
-            <button class="subject-card" v-for="x in list" :key="x.id" @click="openSubject(x.id)">
-              <div class="subject-cover" :class="'cc-' + ((x.cover % 6) + 1)">
-                <span v-html="getCoverSvg(motifs[x.cover])" />
-                <div class="subject-cover-title" style="position: relative">{{ x.name }}</div>
+          <header class="page-header">
+            <div class="page-title-group">
+              <h1 class="page-title">{{ sub?.name || titles[tab] }}</h1>
+              <div class="page-subtitle" v-if="tab === 'today'">
+                {{ now.getMonth() + 1 }}月{{ now.getDate() }}日 · 星期{{
+                  '日一二三四五六'[now.getDay()]
+                }}
+                · {{ termLabel }}
               </div>
-              <div class="subject-meta-line">{{ x.category }}</div>
-            </button>
-          </div>
-          <div class="empty-box" v-if="!list.length">
-            暂无匹配学科
-            <button
-              class="text-btn"
-              @click="
-                filter = '全部';
-                query = '';
-              "
-            >
-              显示全部
-            </button>
-          </div>
-        </section>
-        <Modal protect v-if="edit" title="学科档案" @close="edit = undefined">
-          <form class="stack" @submit.prevent="save">
-            <label>
-              学科名称
-              <input class="input" required v-model="edit.name" />
-            </label>
-            <label>
-              分类
-              <input class="input" required v-model="edit.category" />
-            </label>
-            <button class="btn btn-primary">保存</button>
-          </form>
-        </Modal>
-      </main>
+              <div class="page-subtitle" v-if="tab === 'study'">
+                {{ sub?.category || s.subjects.length + ' 门学科 · 本地优先' }}
+              </div>
+            </div>
+            <div class="header-actions">
+              <button v-if="sub" class="chip" @click="go('study')">书架</button>
+              <button
+                v-if="tab !== 'settings'"
+                class="icon-btn"
+                aria-label="切换深浅色"
+                @click="toggleTheme"
+                v-html="ICONS.sunMoon"
+              />
+            </div>
+          </header>
+          <button
+            v-if="last && lastProfile && !sub && (tab === 'today' || tab === 'study')"
+            class="resume-card"
+            @click="openSubject(last.id)"
+          >
+            <div
+              class="resume-cover"
+              :class="'cc-' + ((last.cover % 6) + 1)"
+              v-html="getCoverSvg(motifs[last.cover])"
+            />
+            <div class="resume-body">
+              <div class="resume-kicker">继续学习 · {{ lastProfile.mode }}</div>
+              <h2 class="resume-title">{{ last.name }}</h2>
+              <p class="resume-sub">{{ focus(lastProfile)?.node || lastProfile.goal }}</p>
+              <span class="pill pill-neutral">{{ lastProfile.phase }}</span>
+            </div>
+            <span class="resume-play" v-html="ICONS.play" />
+          </button>
+          <Schedule
+            v-if="tab === 'today' || tab === 'schedule'"
+            ref="schedule"
+            :today="tab === 'today'"
+            @go="go('schedule')"
+          >
+            <Planner @start="openSubject" @learn="go('study')" @schedule="go('schedule')" />
+          </Schedule>
+          <section v-if="tab === 'settings'" class="settings-grid-desktop">
+            <div>
+              <h2 class="settings-group-head">外观</h2>
+              <div class="settings-card">
+                <label class="settings-row">
+                  主题
+                  <select
+                    class="select"
+                    :value="s.theme"
+                    @change="
+                      change(
+                        (d) => (d.theme = ($event.target as HTMLSelectElement).value as typeof s.theme),
+                      )
+                    "
+                  >
+                    <option value="system">跟随系统</option>
+                    <option value="dark">深色</option>
+                    <option value="light">浅色</option>
+                  </select>
+                </label>
+                <label class="settings-row">
+                  主题色
+                  <select
+                    class="select"
+                    :value="s.accent"
+                    @change="
+                      change(
+                        (d) =>
+                          (d.accent = ($event.target as HTMLSelectElement).value as typeof s.accent),
+                      )
+                    "
+                  >
+                    <option value="ink-green">墨绿</option>
+                    <option value="mist-blue">雾蓝</option>
+                    <option value="soft-lavender">薰衣草</option>
+                    <option value="warm-gray">暖灰</option>
+                  </select>
+                </label>
+                <label class="settings-row">
+                  动效
+                  <select class="select" v-model="motion">
+                    <option value="standard">标准</option>
+                    <option value="simple">简洁</option>
+                    <option value="reduce">减少动态效果</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+            <div v-for="entry in entries" :key="entry.title">
+              <h2 class="settings-group-head">
+                <span v-html="ICONS[entry.icon]" />
+                {{ entry.title }}
+              </h2>
+              <button
+                v-if="entry.color === 'ai'"
+                type="button"
+                id="student-benefits"
+                class="settings-row settings-card student-benefits"
+                :disabled="providerBusy"
+                @click="openStudentGuide"
+              >
+                <span class="settings-icon-badge" aria-hidden="true">
+                  <svg class="ico" viewBox="0 0 24 24">
+                    <path d="m2 9 10-5 10 5-10 5L2 9Zm4 2v5q6 5 12 0v-5m4-2v7" />
+                  </svg>
+                </span>
+                <span class="settings-row-text">
+                  <strong>大学生权益</strong>
+                  <small>查看学生认证与 AI 额度领取指南</small>
+                </span>
+                <span aria-hidden="true" v-html="ICONS.chevron" />
+              </button>
+              <details class="settings-card">
+                <summary class="settings-row">
+                  <span
+                    :class="'settings-icon-badge badge-' + entry.color"
+                    v-html="ICONS[entry.badge]"
+                  />
+                  <div class="settings-row-text">
+                    <div class="settings-row-title">{{ entry.label }}</div>
+                    <div class="settings-row-desc">{{ entry.desc }}</div>
+                  </div>
+                  <span class="settings-chevron" v-html="ICONS.chevron" />
+                </summary>
+                <Provider
+                  @learn="go('study')"
+                  @guide="guide = 'home'"
+                  @busy="providerBusy = $event"
+                  v-if="entry.color === 'ai'"
+                />
+                <Data v-else />
+              </details>
+            </div>
+          </section>
+          <section v-if="sub">
+            <Library ref="picker" :key="sub.id" :subject="sub.id" @cite="citation = $event" />
+            <Tutor
+              :key="'tutor-' + sub.id"
+              :sub="sub"
+              :citation="citation"
+              @clear="citation = ''"
+              @connect="guide = 'home'"
+            />
+            <div class="line">
+              <button class="chip" @click="edit = { ...sub }">编辑学科</button>
+              <button class="text-btn" @click="remove">删除学科</button>
+            </div>
+          </section>
+          <section v-else-if="tab === 'study'">
+            <div class="section-head">
+              <h2 class="section-title">书架</h2>
+              <button class="text-btn" @click="add">添加学科</button>
+            </div>
+            <div class="shelf-toolbar">
+              <div class="search-box">
+                <input type="search" placeholder="搜索学科…" aria-label="搜索学科" v-model="query" />
+              </div>
+              <select class="sort-select" aria-label="排序" v-model="sort">
+                <option>最近</option>
+                <option>名称</option>
+              </select>
+            </div>
+            <div class="chip-scroll" style="margin-bottom: 16px">
+              <button
+                class="chip"
+                v-for="c in new Set(['全部', ...s.subjects.map((x) => x.category)])"
+                :class="{ active: filter === c }"
+                @click="filter = c"
+              >
+                {{ c }}
+              </button>
+            </div>
+            <div class="subject-shelf">
+              <button class="subject-card" v-for="x in list" :key="x.id" @click="openSubject(x.id)">
+                <div class="subject-cover" :class="'cc-' + ((x.cover % 6) + 1)">
+                  <span v-html="getCoverSvg(motifs[x.cover])" />
+                  <div class="subject-cover-title" style="position: relative">{{ x.name }}</div>
+                </div>
+                <div class="subject-meta-line">{{ x.category }}</div>
+              </button>
+            </div>
+            <div class="empty-box" v-if="!list.length">
+              暂无匹配学科
+              <button
+                class="text-btn"
+                @click="
+                  filter = '全部';
+                  query = '';
+                "
+              >
+                显示全部
+              </button>
+            </div>
+          </section>
+          <Modal protect v-if="edit" title="学科档案" @close="edit = undefined">
+            <form class="stack" @submit.prevent="save">
+              <label>
+                学科名称
+                <input class="input" required v-model="edit.name" />
+              </label>
+              <label>
+                分类
+                <input class="input" required v-model="edit.category" />
+              </label>
+              <button class="btn btn-primary">保存</button>
+            </form>
+          </Modal>
+        </main>
+      </Transition>
     </div>
     <div class="bottom-dock-wrap" id="bottom-dock">
       <div class="bottom-dock-inner">
         <nav class="nav-capsule" aria-label="主导航">
+          <span
+            class="nav-track"
+            aria-hidden="true"
+            :style="{ transform: 'translateX(' + tabs.indexOf(tab) * 100 + '%)' }"
+          />
           <button
             class="nav-item"
             :class="{ active: tab === 'today' }"

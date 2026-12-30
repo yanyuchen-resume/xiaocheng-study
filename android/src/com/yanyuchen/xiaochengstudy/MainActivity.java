@@ -125,8 +125,16 @@ public class MainActivity extends Activity {
         if (req==OPEN) finishOpen(u);
         else if (req==ExportPort.CREATE && exports!=null) exports.chosen(u);
     }
-    @Override public void onBackPressed(){
+    private void fallbackBack() {
         if (web.canGoBack()) web.goBack(); else super.onBackPressed();
+    }
+    @Override public void onBackPressed(){
+        if (!HOME.equals(web.getUrl())) { fallbackBack(); return; }
+        // Fixed command on the bundled document only. No native object exposed to JS.
+        web.evaluateJavascript("(function(){var d=document.querySelector('dialog[open]');"
+            + "if(d){d.dispatchEvent(new Event('cancel',{cancelable:true}));return true;}"
+            + "return !window.dispatchEvent(new Event('study-back',{cancelable:true}));})()",
+            handled -> { if (!isFinishing() && !isDestroyed() && !"true".equals(handled)) fallbackBack(); });
     }
     @Override protected void onDestroy(){
         finishOpen(null);

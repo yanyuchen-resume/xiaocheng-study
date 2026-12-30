@@ -25,6 +25,6 @@ PY
 $BT/zipalign -f 4 build/unsigned.apk build/aligned.apk
 $BT/apksigner sign --ks "$KS" --ks-key-alias xiaocheng \
   --ks-pass "file:$PASSFILE" \
-  --out build/xiaocheng-study-preview-3.apk build/aligned.apk
-"$BT/apksigner" verify --verbose build/xiaocheng-study-preview-3.apk
-echo "done: build/xiaocheng-study-preview-3.apk"
+  --out build/xiaocheng-study-preview-4.apk build/aligned.apk
+"$BT/apksigner" verify --verbose build/xiaocheng-study-preview-4.apk
+echo "done: build/xiaocheng-study-preview-4.apk"

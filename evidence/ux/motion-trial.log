@@ -1,0 +1,80 @@
+
+> build
+> vue-tsc --noEmit && vite build && node build-sw.mjs
+
+vite v7.3.8 building client environment for production...
+transforming...
+node_modules/zod/v4/core/util.js (400:0): A comment
+
+"// Wrapped in a `@__PURE__` IIFE: esbuild never tree-shakes a top-level initializer that contains a member access on `Number`, so the bare object literal survived into every bundle."
+
+in "node_modules/zod/v4/core/util.js" contains an annotation that Rollup cannot interpret due to the position of the comment. The comment will be removed to avoid issues.
+node_modules/zod/v4/core/regexes.js (74:0): A comment
+
+"/** Anchors a pattern source. The interpolation lives here rather than at the call site because
+ * esbuild will not drop a `@__PURE__` call whose own argument interpolates a variable, but it
+ * will drop `anchor(dateSource)`. Keeping it inline pinned `date` into every bundle. */"
+
+in "node_modules/zod/v4/core/regexes.js" contains an annotation that Rollup cannot interpret due to the position of the comment. The comment will be removed to avoid issues.
+✓ 156 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                              1.20 kB │ gzip:   0.64 kB
+dist/assets/pdf.worker.min-CIqJB0yW.mjs  1,271.92 kB
+dist/assets/index-ymbl5ssK.css              52.65 kB │ gzip:  11.10 kB
+dist/assets/index-BSXeoIDF.js              335.74 kB │ gzip: 119.65 kB
+dist/assets/pdf-CSBJaSV9.js                450.84 kB │ gzip: 135.42 kB
+✓ built in 3.45s
+
+> e2e
+> playwright test ux.spec.ts schedule.spec.ts teach.spec.ts library.spec.ts --timeout 15000
+
+[WebServer] (node:24948) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:24966) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 11 tests using 1 worker
+
+(node:24989) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 e2e/library.spec.ts:2:1 › Markdown 持久化、跨章、笔记、不执行标签 (5.0s)
+  ✓   2 e2e/library.spec.ts:28:1 › 真实文本 PDF 及空白 PDF (2.7s)
+  ✓   3 e2e/library.spec.ts:51:1 › 原版 PDF 渲染图形、翻页、搜索、笔记及重开 (6.1s)
+  ✓   4 e2e/schedule.spec.ts:2:1 › 导入预览、重载和重复迁移 (4.4s)
+  ✓   5 e2e/schedule.spec.ts:23:1 › 确认学习计划并从历史恢复 (4.1s)
+  ✓   6 e2e/teach.spec.ts:2:1 › 独立考试重载保持、不显示答案、提交后证据 (3.6s)
+  ✓   7 e2e/teach.spec.ts:24:1 › 兼容接口协议夹具与最小上下文 (2.1s)
+  ✓   8 e2e/teach.spec.ts:52:1 › 独立考试隔离已打开的另一窗口，停止后不得续题 (3.0s)
+  ✓   9 e2e/teach.spec.ts:89:1 › 教材按次授权，练习冻结评分且不作独立证据 (6.1s)
+  ✘  10 e2e/ux.spec.ts:9:1 › 首次使用 · 设学期、排课、考试、资料、复习、错题、恢复和计划 (5.0s)
+(node:25864) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  11 e2e/ux.spec.ts:77:1 › 模型只返回建议，拒绝额外字段，未经确认不改目标范围 (2.6s)
+
+
+  1) e2e/ux.spec.ts:9:1 › 首次使用 · 设学期、排课、考试、资料、复习、错题、恢复和计划 ──────────────────────────────────────────
+
+    Error: locator.click: Error: strict mode violation: getByText('经济数学', { exact: true }) resolved to 2 elements:
+        1) <div class="class-name">经济数学</div> aka getByText(':2010:00经济数学 ·')
+        2) <div class="subject-cover-title">经济数学</div> aka getByRole('button', { name: '经济数学 数学与统计' })
+
+    Call log:
+      - waiting for getByText('经济数学', { exact: true })
+
+
+       6 |   await p.getByText('跳过，先用本地功能').click();
+       7 | }
+    >  8 | const click = (p: Page, text: string) => p.getByText(text, { exact: true }).click();
+         |                                                                             ^
+       9 | test('首次使用 · 设学期、排课、考试、资料、复习、错题、恢复和计划', async ({ page: p }) => {
+      10 |   await enter(p);
+      11 |   await click(p, '导入我的课表 ›');
+        at click (/root/workspace/xiaocheng-study/e2e/ux.spec.ts:8:77)
+        at /root/workspace/xiaocheng-study/e2e/ux.spec.ts:42:9
+
+    Error Context: test-results/ux-首次使用-·-设学期、排课、考试、资料、复习、错题、恢复和计划/error-context.md
+
+  1 failed
+    e2e/ux.spec.ts:9:1 › 首次使用 · 设学期、排课、考试、资料、复习、错题、恢复和计划 ───────────────────────────────────────────
+  10 passed (49.0s)

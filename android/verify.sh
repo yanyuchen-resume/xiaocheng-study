@@ -2,7 +2,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 BT=${BT:-/usr/lib/android-sdk/build-tools/29.0.3}
-apk=android/build/xiaocheng-study-preview-3.apk
+apk=android/build/xiaocheng-study-preview-4.apk
 "$BT/zipalign" -c 4 "$apk"
 echo "PASS zipalign"
 "$BT/apksigner" verify --verbose "$apk"
