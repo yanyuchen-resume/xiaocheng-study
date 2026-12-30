@@ -105,3 +105,22 @@ test('仅清理测试上下文，确认词错误保留原件', async ({ page: p 
   await expect(p.locator('#nav-study')).toBeVisible();
   expect(await files()).toBe(0);
 });
+test('缓存更新提示不打断正在进行的测试', async ({ page: p }) => {
+  await p.goto('/');
+  await p.getByText('跳过，先用本地功能').click();
+  await p.waitForFunction(() => navigator.serviceWorker.controller);
+  await p.click('#nav-study');
+  await p.getByText('会计学原理').click();
+  await p.getByLabel('依据或调整理由').fill('自拟');
+  await p.getByText('确认范围', { exact: true }).click();
+  await p.getByText('独立测试', { exact: true }).click();
+  await p.getByLabel('原始作答').fill('123');
+  await p.evaluate(async () => {
+    await navigator.serviceWorker.register('./sw.js?next');
+  });
+  await p.waitForFunction(async () => !!(await navigator.serviceWorker.getRegistration())?.waiting);
+  await expect(p.getByText(/更新已就绪/)).toHaveCount(0);
+  await expect(p.getByLabel('原始作答')).toHaveValue('123');
+  await p.getByText('交卷', { exact: true }).click();
+  await expect(p.getByText(/更新已就绪/)).toBeVisible();
+});

@@ -1,0 +1,22 @@
+v24.22.3
+11.19.1
+
+added 87 packages in 3s
+npm warn install-scripts 1 package has install scripts not yet covered by allowScripts:
+npm warn install-scripts   esbuild@0.28.2 (postinstall: node install.js)
+npm warn install-scripts
+npm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve <pkg>` to allow.
+xiaocheng-study@ /tmp/tmp.WhkpSptFrh
+├── @playwright/test@1.66.1
+├── @types/node@26.6.12
+├── @vitejs/plugin-vue@6.1.2
+├── idb@8.0.4
+├── pdfjs-dist@6.5.438
+├── prettier@3.10.3
+├── typescript@5.9.3
+├── vite@7.3.8
+├── vitest@4.1.12
+├── vue-tsc@3.4.5
+├── vue@3.5.48
+└── zod@4.6.7
+

@@ -1,0 +1,15 @@
+PASS zipalign
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+package: name='com.yanyuchen.xiaochengstudy' versionCode='3' versionName='0.1.0-preview.3' platformBuildVersionName='14' platformBuildVersionCode='34' compileSdkVersion='34' compileSdkVersionCodename='14'
+sdkVersion:'24'
+targetSdkVersion:'34'
+uses-permission: name='android.permission.INTERNET'
+43fce86a77c4a70b7d5fdde7735a6653d22a5ac8631df00d78b17b3711b2c7e4  android/build/xiaocheng-study-preview-3.apk
+PASS embedded asset count and exact bytes 14
+PASS same signer as local preview 2

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { updateReady } from './updates';
 import { weekOf, localDate } from './schedule';
 import Data from './Data.vue';
 import Planner from './Planner.vue';
@@ -201,6 +202,9 @@ async function remove() {
   <template v-else>
     <div class="app-shell">
       <main class="tab-view active" :key="tab">
+        <div role="status" class="panel" v-if="updateReady">
+          更新已就绪。保存当前内容后，关闭所有小城 Study 窗口和标签页，重新打开即可更新。
+        </div>
         <header class="page-header">
           <div class="page-title-group">
             <h1 class="page-title">{{ sub?.name || titles[tab] }}</h1>
