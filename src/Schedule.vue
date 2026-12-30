@@ -227,7 +227,7 @@ const occupied = (room: string) =>
     <div class="today-col-main">
       <div class="section-head">
         <h2 class="section-title">今日课程</h2>
-        <button class="text-btn" @click="emit('go')">完整课表 ›</button>
+        <button v-if="t" class="text-btn" @click="emit('go')">完整课表 ›</button>
       </div>
       <div class="today-class-list">
         <button class="today-class-item" v-for="(c, i) in todayList" @click="show(c)">
@@ -243,9 +243,10 @@ const occupied = (room: string) =>
           </div>
         </button>
       </div>
-      <button class="empty-box" v-if="!todayList.length" @click="emit('go')">
-        {{ t ? '今日暂无排课' : '导入我的课表 ›' }}
+      <button class="empty-box" v-if="!todayList.length && !t" @click="emit('go')">
+        导入我的课表 ›
       </button>
+      <div class="empty-box" v-else-if="!todayList.length">今日暂无排课</div>
       <slot />
     </div>
     <div class="today-col-side">
@@ -280,15 +281,27 @@ const occupied = (room: string) =>
     </div>
   </div>
   <template v-else>
-    <div class="line">
-      <button class="chip" @click="config">学期设置</button>
-      <button class="chip" @click="task()">考试与待办</button>
-      <button v-if="t" class="chip" @click="weekend = !weekend">
-        {{ weekend ? '含周六日' : '周一至五' }}
-      </button>
+    <div class="setup-guide" v-if="!t">
+      <div class="setup-guide-head">
+        <span class="setup-guide-icon" aria-hidden="true" v-html="ICONS.calendar" />
+        <div>
+          <h2>先把学期和课表建起来</h2>
+          <p>设置第一周，就能导入课表或手动添加课程。课程会按周显示在这里。</p>
+        </div>
+      </div>
+      <div class="line">
+        <button class="btn btn-primary" @click="config">学期设置</button>
+        <button class="btn btn-tonal" @click="task()">考试与待办</button>
+      </div>
     </div>
-    <div class="notice-bar" v-if="!t">先点「学期设置」，再粘贴课表或手动添加课程。</div>
     <template v-else>
+      <div class="line">
+        <button class="chip" @click="config">学期设置</button>
+        <button class="chip" @click="task()">考试与待办</button>
+        <button class="chip" @click="weekend = !weekend">
+          {{ weekend ? '含周六日' : '周一至五' }}
+        </button>
+      </div>
       <div class="week-switcher">
         <button
           aria-label="上一周"
@@ -314,7 +327,20 @@ const occupied = (room: string) =>
           v-html="ICONS.next"
         />
       </div>
-      <div class="chip-scroll" style="margin-bottom: 14px">
+      <div class="setup-guide" v-if="!s.courses.length">
+        <div class="setup-guide-head">
+          <span class="setup-guide-icon" aria-hidden="true" v-html="ICONS.book" />
+          <div>
+            <h2>还没有课程</h2>
+            <p>粘贴教务系统的课表一次导入，或先手动添加一门课。课程会按周显示在课表里。</p>
+          </div>
+        </div>
+        <div class="line">
+          <button class="btn btn-primary" @click="title = '课表导入'">课表导入</button>
+          <button class="btn btn-tonal" @click="create()">添加课程</button>
+        </div>
+      </div>
+      <div class="chip-scroll" style="margin-bottom: 16px" v-else>
         <button class="chip" @click="title = '课表导入'">课表导入</button>
         <button class="chip" @click="title = '空教室查询'">空教室查询</button>
         <button class="chip" @click="create()">添加课程</button>
@@ -326,7 +352,7 @@ const occupied = (room: string) =>
           导出日历
         </button>
       </div>
-      <div class="timetable-card">
+      <div class="timetable-card" v-if="s.courses.length">
         <div class="timetable-grid" :class="{ 'show-weekend': weekend }">
           <div />
           <div
@@ -362,7 +388,7 @@ const occupied = (room: string) =>
           </button>
         </div>
       </div>
-      <details class="panel">
+      <details class="panel" v-if="s.courses.length">
         <summary>全部排课（含重叠课程）</summary>
         <button class="line" v-for="c in s.courses" @click="show(c)">{{ info(c) }}</button>
       </details>

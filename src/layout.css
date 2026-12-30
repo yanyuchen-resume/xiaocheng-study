@@ -6,7 +6,7 @@
 }
 .panel,
 dialog {
-  padding: 18px;
+  padding: 24px;
   background: var(--surface-2);
   border: none;
   color: var(--text-primary);
@@ -14,7 +14,7 @@ dialog {
   overflow-wrap: anywhere;
 }
 .panel {
-  margin: 12px 0;
+  margin: 18px 0;
 }
 dialog {
   margin: auto;
@@ -34,14 +34,14 @@ dialog {
 }
 .stack {
   display: grid;
-  gap: 12px;
+  gap: 16px;
   grid-template-columns: minmax(0, 1fr);
 }
 small,
 .muted {
   color: var(--text-secondary);
   line-height: 1.6;
-  font-size: 13px;
+  font-size: 14px;
 }
 :disabled {
   opacity: 0.55;
@@ -103,14 +103,14 @@ button.empty-box {
   flex-shrink: 0;
 }
 .tab-view {
-  scroll-padding-bottom: 110px;
+  scroll-padding-bottom: 140px;
 }
 input,
 button,
 summary,
 textarea,
 select {
-  scroll-margin-bottom: 116px;
+  scroll-margin-bottom: 140px;
 }
 @media (max-width: 440px) {
   .header-actions {
@@ -129,14 +129,14 @@ select {
   gap: 8px 16px;
 }
 .resources a {
-  padding-block: 6px;
+  padding-block: 8px;
   color: var(--primary);
-  font-size: 14px;
+  font-size: 15px;
   text-underline-offset: 4px;
 }
 
 .student-benefits {
-  margin-bottom: 10px;
+  margin-bottom: 14px;
   white-space: normal;
   background: var(--primary-container);
   color: var(--on-primary-container);
@@ -151,10 +151,10 @@ select {
 }
 .student-benefits strong {
   display: block;
-  font-size: 16px;
+  font-size: 19px;
 }
 .student-benefits small {
   display: block;
-  margin-top: 2px;
-  font-size: 13px;
+  margin-top: 4px;
+  font-size: 14px;
 }

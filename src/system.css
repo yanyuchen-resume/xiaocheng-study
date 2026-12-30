@@ -2,15 +2,16 @@
 :root {
   --space-xs: 4px;
   --space-sm: 8px;
-  --space-md: 12px;
-  --space-lg: 16px;
-  --space-xl: 24px;
+  --space-md: 16px;
+  --space-lg: 20px;
+  --space-xl: 28px;
   --body: 1rem;
-  --caption: 0.875rem;
-  --heading: 1.125rem;
+  --caption: 0.9375rem;
+  --heading: 1.5rem;
   --strong: 650;
-  --touch: 44px;
-  --glyph: 22px;
+  --touch: 48px;
+  --glyph: 24px;
+  --input-height: 56px;
   --press: 100ms;
   --release: 280ms;
   --travel: 400ms;
@@ -23,6 +24,10 @@
   --step: 12px;
   --down: 0.98;
   --fade: 0.6;
+}
+html {
+  scroll-padding-top: 12px;
+  scroll-padding-bottom: calc(132px + var(--safe-bottom));
 }
 :root[data-motion='simple'] {
   --release: 130ms;
@@ -37,7 +42,8 @@
   --dur-slow: 160ms;
 }
 body {
-  font-size: 0.9375rem;
+  font-size: var(--body);
+  line-height: 1.6;
 }
 small,
 .muted,
@@ -66,16 +72,16 @@ textarea {
 .select,
 .textarea,
 .sort-select {
-  border-color: var(--outline-strong);
-  min-height: var(--touch);
+  border-color: transparent;
+  min-height: var(--input-height);
   text-overflow: ellipsis;
 }
 .select,
 .sort-select {
   appearance: none;
-  padding-right: 36px;
+  padding-right: 44px;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 18 18'%3E%3Cpath d='m4 7 5 5 5-5' fill='none' stroke='%23758378' stroke-width='1.8' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E");
-  background-position: right 12px center;
+  background-position: right 16px center;
   background-size: 18px;
   background-repeat: no-repeat;
 }
@@ -138,6 +144,9 @@ label:has(> input[type='checkbox']) {
 .text-btn {
   min-height: var(--touch);
 }
+.btn {
+  min-height: var(--btn-height);
+}
 .icon-btn {
   min-width: var(--touch);
 }
@@ -159,7 +168,7 @@ label:has(> input[type='checkbox']) {
   width: 100%;
   align-items: center;
   gap: var(--space-md);
-  padding: var(--space-lg);
+  padding: 24px;
   border-radius: var(--radius-lg);
   background: var(--surface-2);
   text-align: left;
@@ -172,11 +181,11 @@ label:has(> input[type='checkbox']) {
 }
 .action-row strong {
   font-weight: var(--strong);
-  font-size: var(--body);
+  font-size: 17px;
 }
 .action-row small {
   display: block;
-  margin-top: var(--space-xs);
+  margin-top: 6px;
 }
 .action-icon {
   display: grid;
@@ -184,8 +193,8 @@ label:has(> input[type='checkbox']) {
   border-radius: var(--radius-sm);
   background: var(--primary-container);
   color: var(--on-primary-container);
-  width: var(--touch);
-  height: var(--touch);
+  width: 48px;
+  height: 48px;
   flex: none;
 }
 .action-icon .ico {
@@ -208,8 +217,8 @@ label:has(> input[type='checkbox']) {
 }
 .segment {
   display: flex;
-  gap: 4px;
-  padding: 4px;
+  gap: 6px;
+  padding: 6px;
   background: var(--surface-1);
   border-radius: var(--radius-pill);
 }
@@ -217,6 +226,7 @@ label:has(> input[type='checkbox']) {
   flex: 1;
   min-height: var(--touch);
   border-radius: inherit;
+  font-size: var(--caption);
 }
 .segment [aria-pressed='true'] {
   background: var(--primary-container);
@@ -267,18 +277,18 @@ label:has(> input[type='checkbox']) {
 }
 .transcript article {
   white-space: pre-line;
-  padding: var(--space-sm);
-  line-height: 1.7;
+  padding: var(--space-md);
+  line-height: 1.75;
 }
 .bubble {
   background: var(--primary-container);
   color: var(--on-primary-container);
-  padding: var(--space-md);
+  padding: 16px 18px;
   border-radius: var(--radius-md);
   margin-left: 10%;
 }
 .feedback {
-  padding: var(--space-lg);
+  padding: 20px;
   border-radius: var(--radius-md);
   background: var(--surface-1);
 }
@@ -335,7 +345,7 @@ label:has(> input[type='checkbox']) {
 }
 .page-leave-active {
   position: absolute;
-  inset: calc(16px + var(--safe-top)) 16px auto;
+  inset: calc(24px + var(--safe-top)) var(--page-pad) auto;
   pointer-events: none;
   transition-duration: var(--dur-fast);
   max-height: 100dvh;
@@ -347,7 +357,7 @@ label:has(> input[type='checkbox']) {
 }
 @media (min-width: 680px) {
   .page-leave-active {
-    inset: 28px 28px auto;
+    inset: 32px 24px auto;
   }
 }
 html:has(dialog[open]),
@@ -372,7 +382,7 @@ dialog > .section-head button {
   flex: none;
 }
 dialog > .section-head h2 {
-  font-size: 1.25rem;
+  font-size: var(--heading);
 }
 dialog::backdrop {
   background: rgba(0, 0, 0, 0.42);
@@ -418,7 +428,7 @@ dialog.leaving::backdrop {
 }
 .time-list {
   background: var(--surface-1);
-  padding: var(--space-sm) var(--space-lg);
+  padding: 12px 20px;
   border-radius: var(--radius-md);
 }
 @media (prefers-reduced-motion: reduce) {
@@ -476,7 +486,7 @@ dialog.leaving {
 }
 .prompt {
   field-sizing: content;
-  min-height: 76px;
+  min-height: 96px;
   max-height: 30dvh;
 }
 .feedback,
@@ -538,8 +548,12 @@ dialog.leaving {
   }
 }
 @media (max-width: 360px) {
+  :root {
+    --page-pad: 16px;
+    --card-gap: 14px;
+  }
   .action-row {
-    padding: var(--space-md);
+    padding: 18px;
   }
   .timetable-card {
     overflow-x: auto;
@@ -549,10 +563,24 @@ dialog.leaving {
     min-width: 300px;
   }
   .settings-row {
-    padding-inline: 12px;
+    padding-inline: 16px;
   }
   .bottom-dock-wrap {
-    padding-inline: 10px;
+    padding-inline: 12px;
+  }
+  .setup-guide {
+    padding: 24px 20px;
+  }
+}
+@media (max-width: 340px) {
+  .subject-cover {
+    padding: 14px !important;
+  }
+  .subject-cover-title {
+    font-size: 19px !important;
+  }
+  .page-subtitle {
+    font-size: 14px;
   }
 }
 

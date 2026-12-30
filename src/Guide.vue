@@ -279,7 +279,7 @@ const preset = computed(
   background: var(--primary-container);
   color: var(--on-primary-container);
   border-radius: var(--radius-lg);
-  padding: 20px;
+  padding: 24px;
   font-size: 15px;
 }
 .offer-title {
@@ -345,8 +345,8 @@ h1 {
   outline: none;
 }
 h2 {
-  font-size: 17px;
-  margin-top: 14px;
+  font-size: 20px;
+  margin-top: 18px;
 }
 p {
   font-size: 15px;
@@ -361,7 +361,7 @@ li {
   gap: 14px;
 }
 .choice {
-  padding: 19px 16px;
+  padding: 22px 20px;
   width: 100%;
   color: inherit;
   text-align: left;

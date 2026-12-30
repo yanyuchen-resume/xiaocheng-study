@@ -264,7 +264,7 @@ async function remove() {
                 · {{ termLabel }}
               </div>
               <div class="page-subtitle" v-if="tab === 'study'">
-                {{ sub?.category || s.subjects.length + ' 门学科 · 本地优先' }}
+                {{ sub?.category || s.subjects.length + ' 门学科 · 仅保存在本机' }}
               </div>
             </div>
             <div class="header-actions">
@@ -427,11 +427,12 @@ async function remove() {
                 <option>名称</option>
               </select>
             </div>
-            <div class="chip-scroll" style="margin-bottom: 16px">
+            <div class="chip-scroll" style="margin-bottom: 16px" role="group" aria-label="按分类筛选">
               <button
                 class="chip"
                 v-for="c in new Set(['全部', ...s.subjects.map((x) => x.category)])"
                 :class="{ active: filter === c }"
+                :aria-pressed="filter === c"
                 @click="filter = c"
               >
                 {{ c }}
@@ -447,16 +448,22 @@ async function remove() {
               </button>
             </div>
             <div class="empty-box" v-if="!list.length">
-              暂无匹配学科
-              <button
-                class="text-btn"
-                @click="
-                  filter = '全部';
-                  query = '';
-                "
-              >
-                显示全部
-              </button>
+              <template v-if="!s.subjects.length">
+                还没有学科
+                <button class="text-btn" @click="add">添加第一门学科</button>
+              </template>
+              <template v-else>
+                没有找到符合条件的学科
+                <button
+                  class="text-btn"
+                  @click="
+                    filter = '全部';
+                    query = '';
+                  "
+                >
+                  清除筛选
+                </button>
+              </template>
             </div>
           </section>
           <Modal protect v-if="edit" title="学科档案" @close="edit = undefined">
