@@ -71,7 +71,7 @@ watch(
         <input
           class="input"
           autocomplete="off"
-          :inputmode="q.details?.type === '单选' ? 'text' : 'decimal'"
+          :inputmode="q.details?.type === '单选' || q.variant.startsWith('mi') ? 'text' : 'decimal'"
           aria-label="原始作答"
           :value="answers[i]"
           maxlength="64"

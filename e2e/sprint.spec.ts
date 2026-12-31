@@ -56,13 +56,11 @@ test('只剩 8 分钟进入收尾，不自动创建计划或继续诊断', async
 test('校正试卷与重复导入，回跳原始题目', async ({ page: p }) => {
   await enter(p);
   for (const file of ['考卷.txt', '重复.md']) {
-    await p
-      .getByLabel('导入资料')
-      .setInputFiles({
-        name: file,
-        mimeType: 'text/plain',
-        buffer: Buffer.from('1. 计算总资产（4分）\n2. 所有者权益简答（6分）'),
-      });
+    await p.getByLabel('导入资料').setInputFiles({
+      name: file,
+      mimeType: 'text/plain',
+      buffer: Buffer.from('1. 计算总资产（4分）\n2. 所有者权益简答（6分）'),
+    });
     if (file.endsWith('txt')) await p.getByText(/往年试卷分析/).click();
     await p.getByRole('button', { name: file + ' · 分析试卷' }).click();
     if (file.endsWith('txt')) {
@@ -119,4 +117,50 @@ test('模拟模型复述拒绝授级，用户明确同意才传输', async ({ pa
   expect(requests[0]).not.toMatch(/8000|政治经济学/);
   await click(p, '去看独立测试');
   await expect(p.locator('.desk')).toContainText('还没有足够的记录');
+});
+test('讲解安全显示公式与表格，原始资料可回跳', async ({ page: p }) => {
+  await enter(p);
+  await p.route('https://lesson.test/**', (r) =>
+    r.fulfill({
+      json: {
+        choices: [
+          {
+            message: {
+              content:
+                '【讲解】行内 $x^2$\n$$y=2x$$\n【例子】\n|项目|数量|\n|---|---|\n|现金|5|\n【总结】<img src=x onerror=alert(1)>',
+            },
+          },
+        ],
+      },
+    }),
+  );
+  await p.click('#nav-settings');
+  await click(p, '连接 AI 模型');
+  await p.getByLabel('模型服务商').selectOption('custom');
+  await p.getByLabel(/API 基址/).fill('https://lesson.test/v1');
+  await p.getByLabel('模型名').fill('mock');
+  await click(p, '保存配置');
+  await p.getByText(/已保存配置/).waitFor();
+  await p.click('#nav-study');
+  await p.getByRole('button', { name: '会计学原理 专业核心' }).click();
+  await p
+    .getByLabel('导入资料')
+    .setInputFiles({
+      name: '教材.md',
+      mimeType: 'text/plain',
+      buffer: Buffer.from('# 会计\n资产负债表反映财务状况'),
+    });
+  await click(p, '刷题练习');
+  await click(p, '确认，开始学习');
+  await p.getByLabel('提问', { exact: true }).fill('资产负债');
+  await click(p, '从本学科查教材');
+  await p.getByText(/已找到相关原文/).waitFor();
+  await p.getByLabel(/同意本次/).check();
+  await click(p, '发送');
+  await expect(p.locator('.lesson-blocks math')).toHaveCount(2);
+  await expect(p.locator('.lesson-blocks img')).toHaveCount(0);
+  await expect(p.locator('.lesson-blocks table')).toContainText('现金');
+  await click(p, '用户提供的摘录');
+  await click(p, '回到教材原文');
+  await expect(p.getByRole('dialog')).toContainText('资产负债表反映财务状况');
 });

@@ -4,7 +4,7 @@ import { validPlan, free } from './planning';
 import type { State } from './model';
 import { focus, level, pendingDrill, uid, wrong, type Profile } from './harness';
 import { sprintSchema, foundations, type Sprint } from './lessonState';
-import { node, econ, math } from './questions';
+import { node, econ, math, micro } from './questions';
 
 export function intent(text: string, today = localDate()) {
   const line = text.normalize('NFKC');
@@ -195,6 +195,26 @@ export type Card = {
   checks: [string, string[], number, string][];
 };
 const cards: Record<string, Card> = {
+  [micro]: {
+    formula: '市场出清时，需求量 = 供给量。',
+    method: '先列出同一价格下的两边数量。令它们相等，解出价格，再代回检查。',
+    example: '需求和供给同时是 20 件，买卖意愿在这一价格下匹配。',
+    trap: '曲线平移与沿曲线移动不同。',
+    checks: [
+      [
+        '价格不变，购买意愿增强，需求曲线怎样变？',
+        ['向右移', '向左移', '不动'],
+        0,
+        '每个价格下想买得更多，需求曲线向右移。',
+      ],
+      [
+        '价格上升，其他条件不变，沿正常向下的需求曲线移动，需求量怎样变化？',
+        ['增加', '减少', '不变'],
+        1,
+        '这是沿曲线的数量变化。',
+      ],
+    ],
+  },
   [node]: {
     formula: '资产 = 负债 + 所有者权益',
     method: '先列发生变化的两项，再检查等式两边变化是否相同。',

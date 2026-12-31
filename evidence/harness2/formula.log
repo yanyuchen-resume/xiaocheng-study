@@ -1,0 +1,61 @@
+
+> test
+> vitest run tests
+
+
+ RUN  v4.1.12 /root/workspace/xiaocheng-study
+
+
+ Test Files  12 passed (12)
+      Tests  64 passed (64)
+   Start at  10:56:24
+   Duration  1.30s (transform 1.17s, setup 0ms, import 3.51s, tests 455ms, environment 4ms)
+
+
+> build
+> vue-tsc --noEmit && vite build && node build-sw.mjs
+
+vite v7.3.8 building client environment for production...
+transforming...
+node_modules/zod/v4/core/regexes.js (74:0): A comment
+
+"/** Anchors a pattern source. The interpolation lives here rather than at the call site because
+ * esbuild will not drop a `@__PURE__` call whose own argument interpolates a variable, but it
+ * will drop `anchor(dateSource)`. Keeping it inline pinned `date` into every bundle. */"
+
+in "node_modules/zod/v4/core/regexes.js" contains an annotation that Rollup cannot interpret due to the position of the comment. The comment will be removed to avoid issues.
+node_modules/zod/v4/core/util.js (400:0): A comment
+
+"// Wrapped in a `@__PURE__` IIFE: esbuild never tree-shakes a top-level initializer that contains a member access on `Number`, so the bare object literal survived into every bundle."
+
+in "node_modules/zod/v4/core/util.js" contains an annotation that Rollup cannot interpret due to the position of the comment. The comment will be removed to avoid issues.
+✓ 175 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                              1.26 kB │ gzip:   0.66 kB
+dist/assets/pdf.worker.min-CIqJB0yW.mjs  1,271.92 kB
+dist/assets/index-MQeWah57.css              57.59 kB │ gzip:  12.29 kB
+dist/assets/katex-CUq3fo-0.js              262.26 kB │ gzip:  77.97 kB
+dist/assets/index-C8zGKP7S.js              380.00 kB │ gzip: 136.78 kB
+dist/assets/pdf-CSBJaSV9.js                450.84 kB │ gzip: 135.42 kB
+✓ built in 2.99s
+
+> e2e
+> playwright test sprint.spec.ts --timeout 16000
+
+[WebServer] (node:2429) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:2535) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 5 tests using 1 worker
+
+(node:2691) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 e2e/sprint.spec.ts:11:1 › 考前一页纸离线回忆与导出，诊断不能提升独立证据 (4.2s)
+  ✓  2 e2e/sprint.spec.ts:45:1 › 只剩 8 分钟进入收尾，不自动创建计划或继续诊断 (2.4s)
+  ✓  3 e2e/sprint.spec.ts:56:1 › 校正试卷与重复导入，回跳原始题目 (2.0s)
+  ✓  4 e2e/sprint.spec.ts:85:1 › 模拟模型复述拒绝授级，用户明确同意才传输 (2.6s)
+  ✓  5 e2e/sprint.spec.ts:121:1 › 讲解安全显示公式与表格，原始资料可回跳 (2.5s)
+
+  5 passed (16.6s)

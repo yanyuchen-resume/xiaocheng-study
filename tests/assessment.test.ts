@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest';
-import { bank, correct, topicFor, math, econ, node } from '../src/questions';
+import { bank, correct, topicFor, math, econ, micro, node } from '../src/questions';
 import { fresh, freeze, grade, uid, level, parseDrill, validateReply } from '../src/harness';
 import { initial, schema } from '../src/model';
 import { pack, unpack, validate } from '../src/backup';
@@ -25,6 +25,9 @@ test('每道原创题独立核算答案与误差，稳定编号唯一', () => {
     4 * 5 + 3,
     10 / (2 * Math.sqrt(9)),
     'C',
+    (42 - 6) / 3,
+    (80 + 15 - 5) / 3,
+    'B',
   ];
   expect(new Set(bank.map((x) => x.details.id)).size).toBe(answers.length);
   bank.forEach((q, i) => {
@@ -35,7 +38,7 @@ test('每道原创题独立核算答案与误差，稳定编号唯一', () => {
   expect(correct(bank[9], '1.67')).toBe(true);
   expect(correct(bank[9], '1.66')).toBe(false);
 });
-for (const topic of [math, econ])
+for (const topic of [math, econ, micro])
   test(topic + ' 冻结、辅助作答、识别题与重复题上限', async () => {
     const { p, s } = setup(topic);
     for (let i = 0; i < 4; i++) {

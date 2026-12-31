@@ -1,10 +1,13 @@
+import { calculate } from './arithmetic';
 import { z } from 'zod';
 export const node = '资产负债与权益变动';
 export const econ = '剩余价值率';
 export const math = '边际成本与导数';
+export const micro = '市场均衡';
 export function topicFor(name: string) {
   if (name.includes('会计')) return node;
   if (name.includes('政治经济')) return econ;
+  if (/微观经济|经济学基础/.test(name)) return micro;
   if (name.includes('经济数学')) return math;
   return '';
 }
@@ -41,7 +44,14 @@ function item(
   const transfer = ['2', '4'].includes(variant);
   const meta = details.parse({
     id: 'study-v1-' + variant,
-    subject: topic === node ? '会计学原理' : topic === econ ? '政治经济学' : '经济数学',
+    subject:
+      topic === micro
+        ? '经济学基础'
+        : topic === node
+          ? '会计学原理'
+          : topic === econ
+            ? '政治经济学'
+            : '经济数学',
     node: topic,
     difficulty: transfer ? '变式' : '基础',
     type,
@@ -51,9 +61,11 @@ function item(
     rule:
       type === '单选'
         ? '填写一个选项字母，完全匹配得 1 分'
-        : tolerance
-          ? '填写数值，绝对误差不超过 ' + tolerance + ' 得 1 分'
-          : '仅填数字，数值相等得 1 分',
+        : topic === micro
+          ? '仅填价格数字或四则算式，可带元，精确相等得 1 分'
+          : tolerance
+            ? '填写数值，绝对误差不超过 ' + tolerance + ' 得 1 分'
+            : '仅填数字，数值相等得 1 分',
     evidence: type === '单选' ? '识别' : transfer ? '迁移候选' : '计算',
   });
   return Object.freeze({ variant, prompt, key, why, details: Object.freeze(meta) });
@@ -145,6 +157,30 @@ export const bank = Object.freeze([
     '边际成本是总成本关于产量的导数。',
     '混淆平均成本与边际成本',
   ),
+  item(
+    'mi1',
+    micro,
+    '需求量为 42 − 2P，供给量为 6 + P。P 以元计，求均衡价格。',
+    '12',
+    '令供需相等，36 = 3P，所以 P = 12 元。',
+    '把均衡数量当价格',
+  ),
+  item(
+    'mi2',
+    micro,
+    '需求量为 80 − P，供给量为 2P + 5。需求量在每个价格上增加 15。求新的均衡价格（元）。',
+    '30',
+    '95 − P = 2P + 5，得 P = 30 元。',
+    '忽略需求平移',
+  ),
+  item(
+    'mi3',
+    micro,
+    '在需求向下、供给向上的竞争市场，价格低于均衡价格会出现什么？ A 超额供给 B 超额需求 C 必然均衡',
+    'B',
+    '此时需求量大于供给量。',
+    '价格与数量方向混淆',
+  ),
 ]);
 type Spec = (typeof bank)[number];
 export function canonical(q: z.infer<typeof question>, topic: string) {
@@ -168,6 +204,14 @@ export function canonical(q: z.infer<typeof question>, topic: string) {
 export function correct(spec: Spec, answer: string) {
   const a = answer.trim();
   if (spec.details.type === '单选') return a.toUpperCase() === spec.key;
+  if (spec.details.node === micro) {
+    try {
+      const { n, d } = calculate(a, true);
+      return n === BigInt(spec.key) * d;
+    } catch {
+      return false;
+    }
+  }
   if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(a)) return false;
   if (!spec.details.tolerance) return /^\d+(?:\.0+)?$/.test(a) && Number(a) === Number(spec.key);
   return Math.abs(Number(a) - Number(spec.key)) <= spec.details.tolerance;

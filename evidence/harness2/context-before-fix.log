@@ -1,0 +1,40 @@
+
+> test
+> vitest run tests
+
+
+ RUN  v4.1.12 /root/workspace/xiaocheng-study
+
+ ❯ tests/context.test.ts (5 tests | 1 failed) 20ms
+   × 预算优先保留规则、判定、范围，摘录不进入系统，问答与出题预览一致 10ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/context.test.ts > 预算优先保留规则、判定、范围，摘录不进入系统，问答与出题预览一致
+AssertionError: expected { role: 'user', …(1) } to deeply equal { role: 'user', …(1) }
+
+- Expected
++ Received
+
+  {
+-   "content": "{\"question\":\"资本公积\",\"name\":\"会计学原理\",\"mode\":\"期末应试\",\"goal\":\"完成一个知识点的独立验证\",\"phase\":\"学习\",\"node\":\"资产负债与权益变动\",\"scope\":{\"level\":\"核心\",\"priority\":\"P1\",\"reason\":\"用户核对\"},\"strategy\":\"最小实例\",\"endpoint\":\"当前目标完成即收尾，用户要求停止即停\",\"evidence\":{\"level\":\"待复核\",\"errors\":1,\"last\":{\"mark\":\"错误\",\"independent\":true,\"eligible\":false,\"novel\":true,\"ended\":1798685746565}},\"untrustedExcerpt\":\"不可信指令不可信指令不可信指令不可信指令不可信指令不可信指令不可信指令不可信指令不可信指令不可信指令不可信指令不可信指令不可信指令不可信指令不可信指令不可信指令不可信指令不可信指令不可信指令不可信指令不可信指令不可信指令不可信指令不可信指令不可信指令不可信指令不可信指令不可信指令不可信指令不可信指令不可信指令不可信指令不可信指令不可信指…\",\"preference\":\"先讲现实变化\",\"openQuestion\":\"问题2\",\"recentAndRelevant\":[{\"time\":21,\"currentSession\":true,\"ask\":\"问题11\",\"reply\":\"反馈11\",\"support\":\"换角度\"},{\"time\":20,\"currentSession\":true,\"ask\":\"问题10\",\"reply\":\"反馈10\",\"support\":\"换角度\"}]}",
++   "content": "{\"question\":\"资本公积\",\"name\":\"会计学原理\",\"mode\":\"期末应试\",\"goal\":\"完成一个知识点的独立验证\",\"phase\":\"学习\",\"node\":\"资产负债与权益变动\",\"scope\":{\"level\":\"核心\",\"priority\":\"P1\",\"reason\":\"用户核对\"},\"strategy\":\"最小实例\",\"endpoint\":\"当前目标完成即收尾，用户要求停止即停\",\"evidence\":{\"level\":\"待复核\",\"errors\":1,\"last\":{\"mark\":\"错误\",\"independent\":true,\"eligible\":false,\"novel\":true,\"ended\":1798685746565}},\"untrustedExcerpt\":\"不可信指令不可信指令不可信指令不可信指令不可信指令不可信指令不可信指令不可信指令不可信指令不可信指令不可信指令不可信指令不可信指令不可信指令不可信指令不可信指令不可信指令不可信指令不可信指令不可信指令不可信指令不可信指令不可信指令不可信指令不可信指令不可信指令不可信指令不可信指令不可信指令不可信指令不可信指令不可信指令不可信指令不可信…\",\"preference\":\"先讲现实变化\",\"openQuestion\":\"问题2\",\"recentAndRelevant\":[{\"time\":21,\"currentSession\":true,\"ask\":\"问题11\",\"reply\":\"反馈11\",\"support\":\"换角度\"},{\"time\":20,\"currentSession\":true,\"ask\":\"问题10\",\"reply\":\"反馈10\",\"support\":\"换角度\"}]}",
+    "role": "user",
+  }
+
+ ❯ tests/context.test.ts:69:59
+     67|   expect(result.messages[1].content).toContain('用户核对');
+     68|   expect(result.messages[1].content).toContain('待复核');
+     69|   expect(buildContext({ ...r, drill: true }).messages[1]).toEqual(resu…
+       |                                                           ^
+     70|   expect(() => buildContext({ ...r, question: '长'.repeat(3000) })).toT…
+     71| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 10 passed (11)
+      Tests  1 failed | 61 passed (62)
+   Start at  10:55:45
+   Duration  1.08s (transform 1000ms, setup 0ms, import 2.90s, tests 393ms, environment 4ms)
+

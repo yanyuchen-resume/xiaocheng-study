@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import TeachingText from './TeachingText.vue';
 import Retell from './Retell.vue';
 import type { Retelling } from './lessonState';
 import { summarize } from './papers';
@@ -612,7 +613,7 @@ watch(
       </button>
       <div class="stack" v-else-if="waiting">
         <small>AI 自拟练习 · {{ waiting.node }} · 仅作练习，不代表已学会</small>
-        <p>{{ waiting.reply }}</p>
+        <TeachingText :text="waiting.reply" plain />
         <div class="line">
           <button v-for="action in choices(p)" class="chip" @click="quick(action)">
             {{ labels[action] }}
@@ -639,10 +640,13 @@ watch(
         <article :key="a.id" v-for="a in p.turns.filter((t) => !t.drill || t.drill.completed).slice(-3)">
           <small>{{ a.node }} · {{ a.drill ? '练习' : '讲解' }} · 模型反馈</small>
           <p class="bubble">{{ a.ask }}</p>
-          {{ a.reply }}
+          <TeachingText :text="a.reply" :plain="!!a.drill" />
           <template v-if="a.drill">
             <p>原答 · {{ a.drill.answer || '跳过' }}</p>
-            <p>模型参考，需核对 · {{ a.drill.rubric }}</p>
+            <div>
+              模型参考，需核对 ·
+              <TeachingText :text="a.drill.rubric" plain />
+            </div>
           </template>
           <button
             class="chip"
@@ -821,7 +825,7 @@ watch(
               同意本次向 {{ identify(s.provider.base)?.name || s.provider.base }} ·
               {{ s.provider.model }} 发送学科、目标、学习内容与依据、教学偏好和问题{{
                 excerpt ? '，含上方摘录' : ''
-              }}{{ memory ? '，含学习记忆与历史' : '' }}。{{
+              }}{{ memory ? '，含学习记忆、复述与历史' : '' }}。{{
                 localActive(s.provider.base) ? '经过本机启动器。' : ''
               }}{{ price(identify(s.provider.base), s.provider.model) }}，可能扣费。
             </label>
