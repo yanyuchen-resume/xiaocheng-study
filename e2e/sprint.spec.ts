@@ -1,0 +1,55 @@
+import { expect, test, type Page } from '@playwright/test';
+async function enter(p: Page) {
+  await p.setViewportSize({ width: 360, height: 780 });
+  await p.clock.setFixedTime('2026-12-31T08:00:00+08:00');
+  await p.goto('/');
+  await p.getByText('跳过，先用本地功能').click();
+  await p.click('#nav-study');
+  await p.getByText('会计学原理', { exact: true }).click();
+}
+const click = (p: Page, text: string) => p.getByText(text, { exact: true }).click();
+test('考前一页纸离线回忆与导出，诊断不能提升独立证据', async ({ page: p }) => {
+  await enter(p);
+  await click(p, '准备考试');
+  await p.getByLabel('说说你的目标').fill('明天考会计学原理，基本没听课，想及格。还有三个小时');
+  await click(p, '下一步');
+  await expect(p.locator('dialog [type=date]')).toHaveValue('2027-01-01');
+  await expect(p.getByLabel(/从现在能学/)).toHaveValue('180');
+  await click(p, '确认，开始学习');
+  await click(p, '资产和权益');
+  await expect(p.getByText(/一起看第一步/)).toBeVisible();
+  await click(p, '考前一页纸');
+  const dialog = p.getByRole('dialog');
+  await expect(dialog).toContainText('资产 = 负债');
+  await expect(dialog).not.toContainText('8000');
+  await p.getByLabel(/遮住答案/).check();
+  await expect(dialog.getByText(/资产 = 负债/)).toBeHidden();
+  const file = p.waitForEvent('download');
+  await click(p, '保存到本机 · Markdown');
+  expect((await file).suggestedFilename()).toMatch(/\.md$/);
+  await click(p, '关闭');
+  await click(p, '测测自己是否真的学会');
+  await expect(p.getByText('考前一页纸')).toHaveCount(0);
+  await p.getByLabel('原始作答').fill('8000');
+  await p.getByLabel(/独立完成/).check();
+  await p.getByLabel(/未见过/).check();
+  await click(p, '交卷');
+  await expect(p.getByText(/练习做对了/)).toBeVisible();
+  await p.context().setOffline(true);
+  await p.reload();
+  await p.click('#nav-study');
+  await p.getByRole('button', { name: '会计学原理 专业核心' }).click();
+  await click(p, '考前一页纸');
+  await expect(dialog).toContainText('参考结果 8000');
+});
+test('只剩 8 分钟进入收尾，不自动创建计划或继续诊断', async ({ page: p }) => {
+  await enter(p);
+  await click(p, '准备考试');
+  await p.getByLabel('说说你的目标').fill('还有8分钟');
+  await click(p, '下一步');
+  await click(p, '确认，开始学习');
+  await expect(p.getByText(/先不学新内容/)).toBeVisible();
+  await expect(p.getByText(/快速诊断/)).toHaveCount(0);
+  await click(p, '停止学习');
+  await expect(p.getByText('考前一页纸')).toHaveCount(0);
+});

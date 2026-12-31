@@ -1,3 +1,4 @@
+import { sprintSchema, activity } from './lessonState';
 import { z } from 'zod';
 import { question, bank, canonical, correct } from './questions';
 export { node } from './questions';
@@ -77,6 +78,8 @@ export function validateReply(text: string) {
 export const profile = z.strictObject({
   subject: id,
   session: id,
+  sprint: sprintSchema.optional(),
+  actions: activity.array().optional(),
   untouched: str.array().default([]),
   mode: z.enum(['期末应试', '长期学习', '快速答疑']),
   phase: z.enum(['学习', '收尾', '已停止']),
@@ -214,6 +217,11 @@ export function grade(
   const last = Math.max(
     0,
     ...p.turns.filter((x) => x.node === a.node).map((x) => x.drill?.completed || x.time),
+    ...(p.actions || [])
+      .filter(
+        (x) => x.node === a.node && x.time <= a.started && ['CHECK', 'SHEET', 'RETELL'].includes(x.type),
+      )
+      .map((x) => x.time),
     ...p.history.filter((h) => h.node === a.node).map((x) => x.ended),
   );
   const marks = a.questions.map((q, i) => {

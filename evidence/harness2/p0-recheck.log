@@ -1,0 +1,66 @@
+
+> test
+> vitest run tests
+
+
+ RUN  v4.1.12 /root/workspace/xiaocheng-study
+
+
+ Test Files  10 passed (10)
+      Tests  59 passed (59)
+   Start at  10:51:05
+   Duration  1.18s (transform 1.09s, setup 0ms, import 3.28s, tests 398ms, environment 3ms)
+
+
+> build
+> vue-tsc --noEmit && vite build && node build-sw.mjs
+
+vite v7.3.8 building client environment for production...
+transforming...
+node_modules/zod/v4/core/regexes.js (74:0): A comment
+
+"/** Anchors a pattern source. The interpolation lives here rather than at the call site because
+ * esbuild will not drop a `@__PURE__` call whose own argument interpolates a variable, but it
+ * will drop `anchor(dateSource)`. Keeping it inline pinned `date` into every bundle. */"
+
+in "node_modules/zod/v4/core/regexes.js" contains an annotation that Rollup cannot interpret due to the position of the comment. The comment will be removed to avoid issues.
+node_modules/zod/v4/core/util.js (400:0): A comment
+
+"// Wrapped in a `@__PURE__` IIFE: esbuild never tree-shakes a top-level initializer that contains a member access on `Number`, so the bare object literal survived into every bundle."
+
+in "node_modules/zod/v4/core/util.js" contains an annotation that Rollup cannot interpret due to the position of the comment. The comment will be removed to avoid issues.
+✓ 163 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                              1.26 kB │ gzip:   0.66 kB
+dist/assets/pdf.worker.min-CIqJB0yW.mjs  1,271.92 kB
+dist/assets/index-MvuUrHqd.css              57.36 kB │ gzip:  12.23 kB
+dist/assets/index-BIdqb3HN.js              360.10 kB │ gzip: 129.02 kB
+dist/assets/pdf-CSBJaSV9.js                450.84 kB │ gzip: 135.42 kB
+✓ built in 2.31s
+
+> e2e
+> playwright test sprint.spec.ts teach.spec.ts ux.spec.ts --timeout 20000
+
+[WebServer] (node:29810) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:29851) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 11 tests using 1 worker
+
+(node:29873) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 e2e/sprint.spec.ts:11:1 › 考前一页纸离线回忆与导出，诊断不能提升独立证据 (5.1s)
+  ✓   2 e2e/sprint.spec.ts:45:1 › 只剩 8 分钟进入收尾，不自动创建计划或继续诊断 (2.4s)
+  ✓   3 e2e/teach.spec.ts:2:1 › 独立考试重载保持、不显示答案、提交后证据 (2.7s)
+  ✓   4 e2e/teach.spec.ts:24:1 › 兼容接口协议夹具与最小上下文 (3.6s)
+  ✓   5 e2e/teach.spec.ts:52:1 › 独立考试隔离已打开的另一窗口，停止后不得续题 (2.8s)
+  ✓   6 e2e/teach.spec.ts:89:1 › 教材按次授权，练习冻结评分且不作独立证据 (3.8s)
+  ✓   7 e2e/ux.spec.ts:9:1 › 首次使用 · 设学期、排课、考试、资料、复习、错题、恢复和计划 (6.6s)
+  ✓   8 e2e/ux.spec.ts:78:1 › 模型只返回建议，拒绝额外字段，未经确认不改目标范围 (2.3s)
+  ✓   9 e2e/ux.spec.ts:113:1 › 分段 SSE · 读旧消息不被拉回，取消后没有半条历史 (2.5s)
+  ✓  10 e2e/ux.spec.ts:169:3 › 备考、事项与学期面板适应放大字体 320 (1.0s)
+  ✓  11 e2e/ux.spec.ts:169:3 › 备考、事项与学期面板适应放大字体 1280 (962ms)
+
+  11 passed (37.9s)

@@ -1,4 +1,16 @@
 <script setup lang="ts">
+import SprintDesk from './SprintDesk.vue';
+import { choices, dispatch, labels, helpText } from './feedback';
+import type { Action } from './lessonState';
+import {
+  activeSprint,
+  connectSprint,
+  reconcile,
+  closeDue,
+  route,
+  type Setup,
+  type Signal,
+} from './sprint';
 import StudyStart from './StudyStart.vue';
 import { applyDraft, meaning, type Draft, type Path } from './guidance';
 import { ICONS } from './art';
@@ -64,6 +76,7 @@ const excerpt = computed(() => props.citation || found.value);
 const order = computed(() => priorities(p.value));
 watch([ask, () => props.citation, () => p.value.focus], () => {
   found.value = lookup.value = '';
+  if (requestedExercise.value !== ask.value) requestedExercise.value = '';
 });
 watch(
   [ask, excerpt, memory, () => s.value.rev],
@@ -181,6 +194,7 @@ async function lock() {
   };
   if (
     await update((x) => {
+      delete x.sprint;
       x.scope.push(scopeRow);
       x.focus = scopeRow.id;
     })
@@ -199,21 +213,115 @@ async function start() {
     );
   });
 }
+const requestedExercise = ref('');
+const now = ref(Date.now()),
+  showSheet = ref(false);
+const signals = computed<Signal[]>(() => []);
+const timer = setInterval(() => {
+  now.value = Date.now();
+}, 5000);
+onUnmounted(() => clearInterval(timer));
+watch(
+  () => p.value.phase === '学习' && closeDue(p.value, now.value),
+  (due) => {
+    if (due && !s.value.paper) {
+      req.value?.abort();
+      void update((x) => reconcile(x));
+    }
+  },
+  { immediate: true },
+);
+async function check(index: number, choice: number) {
+  await update((x) => {
+    dispatch(x, 'CHECK', Date.now(), { index, choice });
+  });
+}
+async function changeTopic(target?: string) {
+  if (req.value || !activeSprint(p.value)) return;
+  const selected =
+    target || route(p.value, signals.value).find((a) => a.x.id !== p.value.focus && !a.skipped)?.x.id;
+  if (!selected || !confirm('切换到清单中的另一项？当前计划可能暂停显示，学习记录会保留。')) return;
+  if (
+    await update((x) => {
+      if (
+        !activeSprint(x)?.scopes.includes(selected) ||
+        closeDue(x) ||
+        pendingDrill(x) ||
+        x.phase !== '学习'
+      )
+        throw Error();
+      if (!target) dispatch(x, 'SKIP');
+      if (target) x.sprint!.resumed = [...new Set([...(x.sprint!.resumed || []), target])];
+      x.focus = selected;
+      x.session = uid();
+    })
+  ) {
+    topic.value = f.value!.node;
+    scope.value = f.value!.level;
+    priority.value = f.value!.rank;
+    ask.value = '';
+    emit('clear');
+  }
+}
+async function quick(action: Action) {
+  if (req.value) return;
+  if (action === 'FINISH') {
+    stop();
+    return;
+  }
+  if (
+    !(await update((x) => {
+      dispatch(x, action);
+    }))
+  )
+    return;
+  if (action === 'SHEET') {
+    showSheet.value = true;
+    return;
+  }
+  if (waiting.value) return;
+  const exercise = ['TRY', 'SIMILAR', 'NEXT'].includes(action);
+  if (exercise && !connected.value) {
+    if (canAssess.value) await start();
+    return;
+  }
+  const prev = p.value.turns.filter((t) => t.node === f.value?.node).at(-1);
+  const reference =
+    action === 'WHY'
+      ? recent.value?.questions[0].prompt || prev?.reply
+      : action === 'SIMILAR'
+        ? prev?.reply
+        : '';
+  followUp(
+    (reference ? '围绕这道题：' + reference.slice(0, 500) + '。' : '') +
+      (exercise ? '请给我一道新的基础练习。' : labels[action]),
+  );
+  requestedExercise.value = exercise ? ask.value : '';
+  nextTick(() => document.querySelector<HTMLTextAreaElement>('.desk .prompt')?.focus());
+}
 function stop() {
   req.value?.abort();
   ask.value = '';
   allow.value = memory.value = false;
   response.value = '';
-  update((x) => (x.phase = '已停止'));
+  update((x) => {
+    if (canTeach(x) && focus(x) && x.mode !== '快速答疑') dispatch(x, 'FINISH');
+    else x.phase = '已停止';
+  });
 }
 onUnmounted(() => req.value?.abort());
 async function send(drill = false) {
+  if (requestedExercise.value && ask.value === requestedExercise.value) drill = true;
   const c = s.value.provider,
     v = p.value,
     question = ask.value.trim(),
     source = excerpt.value;
   if (stopping.value) {
     stop();
+    return;
+  }
+  if (closeDue(v) && v.phase === '学习') {
+    await update((x) => reconcile(x));
     return;
   }
   if (waiting.value || !c || !question || !allow.value || req.value || s.value.paper || !canTeach(v))
@@ -245,6 +353,14 @@ async function send(drill = false) {
       (t) => (response.value = drill ? '校验自拟题中…' : t),
     );
     if (signal.aborted) return;
+    if (
+      !drill &&
+      (wrong(v) >= 2 || v.confused) &&
+      v.turns.some((t) => t.node === current && t.reply.trim() === result.text.trim())
+    ) {
+      error.value = '这次讲法没有变化，没再记一遍。请换个例子或只问第一步。';
+      return;
+    }
     let exercise;
     try {
       validateReply(result.text);
@@ -255,7 +371,13 @@ async function send(drill = false) {
     }
     if (
       await update((x) => {
-        if (!canTeach(x) || x.focus !== v.focus || x.session !== v.session) throw Error();
+        if (
+          !canTeach(x) ||
+          (closeDue(x) && v.phase === '学习') ||
+          x.focus !== v.focus ||
+          x.session !== v.session
+        )
+          throw Error();
         x.turns.push({
           id: uid(),
           session: x.session,
@@ -311,10 +433,19 @@ function choose(label: Path | '复习巩固') {
   }
   if (label !== '复习巩固') path.value = label;
 }
-async function begin(value: Draft, ai: boolean) {
+async function begin(value: Draft, ai: boolean, setup?: Setup) {
   const chosen = path.value;
   if (!chosen || req.value) return;
-  if (await update((x) => applyDraft(x, chosen, value, ai))) {
+  if (
+    await update((x) => {
+      applyDraft(x, chosen, value, ai);
+      delete x.sprint;
+      if (setup) {
+        connectSprint(x, setup.input, setup.teacher, setup.others);
+        reconcile(x);
+      }
+    })
+  ) {
     path.value = undefined;
     topic.value = value.topic.trim();
     priority.value = f.value?.rank || '未知';
@@ -413,11 +544,25 @@ watch(
           {{ meaning[level(p, f.node)] }}
         </small>
       </div>
+      <fieldset class="stack" v-if="canTeach(p) && p.mode === '期末应试' && !waiting" :disabled="!!req">
+        <SprintDesk
+          :p="p"
+          :now="now"
+          :signals="signals"
+          :open="showSheet"
+          @show="quick('SHEET')"
+          @close="showSheet = false"
+          @check="check"
+          @switch="changeTopic"
+          @skip="changeTopic()"
+        />
+      </fieldset>
       <button
         class="chip"
         v-if="p.phase === '已停止'"
         @click="
           update((x) => {
+            if (closeDue(x)) delete x.sprint;
             x.phase = '学习';
             x.session = uid();
           })
@@ -428,6 +573,12 @@ watch(
       <div class="stack" v-else-if="waiting">
         <small>AI 自拟练习 · {{ waiting.node }} · 仅作练习，不代表已学会</small>
         <p>{{ waiting.reply }}</p>
+        <div class="line">
+          <button v-for="action in choices(p)" class="chip" @click="quick(action)">
+            {{ labels[action] }}
+          </button>
+        </div>
+        <small role="status" v-if="helpText(p)">{{ helpText(p) }}</small>
         <textarea v-model="answer" class="textarea" aria-label="练习作答" maxlength="4000" />
         <div class="line">
           <button class="chip active" :disabled="!answer.trim()" @click="finishDrill(false)">
@@ -506,6 +657,7 @@ watch(
             class="chip"
             @click="
               update((x) => {
+                if (closeDue(x)) delete x.sprint;
                 x.phase = '学习';
                 x.session = uid();
               })
@@ -559,6 +711,11 @@ watch(
           </small>
           <small v-else-if="wrong(p) >= 2">重复失误，改用更小的示范。错误原因尚待核实。</small>
           <template v-if="s.provider && connected">
+            <div class="line" v-if="p.mode !== '快速答疑'">
+              <button class="chip" v-for="action in choices(p, now)" @click="quick(action)">
+                {{ labels[action] }}
+              </button>
+            </div>
             <textarea
               class="textarea prompt"
               aria-label="提问"
@@ -622,10 +779,10 @@ watch(
               :disabled="!stopping && (!allow || !ask.trim() || searching)"
               @click="send(false)"
             >
-              {{ stopping ? '立即停止' : '发送' }}
+              {{ stopping ? '立即停止' : requestedExercise ? '发送并出题' : '发送' }}
             </button>
             <button
-              v-if="p.mode !== '快速答疑'"
+              v-if="p.mode !== '快速答疑' && p.phase === '学习' && !p.fatigue && !requestedExercise"
               class="chip"
               :disabled="!allow || !ask.trim() || searching || stopping"
               @click="send(true)"

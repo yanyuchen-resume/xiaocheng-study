@@ -32,6 +32,19 @@ export function validate(s: State) {
   for (const p of s.profiles) {
     unique([...p.scope, ...p.history, ...p.turns].map((x) => x.id));
     if (p.focus) requireValid(p.scope.some((a) => a.id === p.focus));
+    if (p.sprint) {
+      unique(p.sprint.scopes);
+      for (const id of p.sprint.scopes)
+        requireValid(p.scope.some((x) => x.id === id && x.level !== '暂缓'));
+    }
+    unique((p.actions || []).map((a) => a.id));
+    for (const action of p.actions || []) {
+      requireValid(p.scope.some((x) => x.node === action.node && x.id === action.scope));
+      if (action.record)
+        requireValid(
+          [...p.history, ...p.turns].some((r) => r.id === action.record && r.node === action.node),
+        );
+    }
     const history: typeof p.history = [];
     for (const a of p.history) {
       requireValid(

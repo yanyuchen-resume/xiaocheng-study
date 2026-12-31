@@ -1,10 +1,14 @@
 import { canTeach, focus, level, pendingDrill, recurring, script, wrong, type Profile } from './harness';
+import { activeSprint, closeDue } from './sprint';
 import { review } from './planning';
 import type { Book } from './library';
 
 export function strategy(p: Profile) {
+  const last = p.actions?.filter((x) => x.scope === p.focus && x.check).at(-1)?.check;
+  if (wrong(p) >= 2) return wrong(p) % 2 ? '换题型，仅练一个前置步骤' : '换角度，缩小示范';
   if (p.fatigue) return '短回忆，减少新内容';
-  if (p.confused || wrong(p) >= 2) return '换角度，缩小示范';
+  if (p.confused || last?.right === false) return '换角度，缩小示范';
+  if (activeSprint(p)?.background === '完全没学过' && !last) return '从日常例子拆出第一步';
   return p.mode === '快速答疑' ? '直接答疑' : '最小实例';
 }
 export function priorities(p: Profile) {
@@ -101,6 +105,8 @@ export function buildContext(input: Request) {
   const { p, subject, name, question, source, memory, drill, books } = input;
   if (input.exam || p.subject !== subject || !canTeach(p) || pendingDrill(p))
     throw Error('当前状态不允许发送教学请求');
+  if (drill && (p.phase === '收尾' || closeDue(p) || p.fatigue))
+    throw Error('先回顾已学内容，不追加新题');
   const limit = p.budget ?? 4096,
     quick = p.mode === '快速答疑';
   const f = quick ? undefined : focus(p),
@@ -123,6 +129,7 @@ export function buildContext(input: Request) {
       ? { level: f.level, priority: p.mode === '期末应试' ? f.rank : undefined, reason: f.reason }
       : undefined,
     strategy: strategy(p),
+    reviewOnly: closeDue(p) || undefined,
     endpoint:
       p.phase === '收尾' ? '仅限已锁范围的复习，不追加新考点' : '当前目标完成即收尾，用户要求停止即停',
     evidence:

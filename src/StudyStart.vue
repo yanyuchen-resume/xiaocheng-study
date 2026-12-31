@@ -6,9 +6,11 @@ import { identify, price } from './providers';
 import { focus, type Profile } from './harness';
 import { localDate } from './schedule';
 import { guidanceMessages, parseSuggestion, type Draft, type Path } from './guidance';
+import { intent, available, type Setup } from './sprint';
+import { foundations } from './lessonState';
 import Modal from './Modal.vue';
 const props = defineProps<{ path: Path; name: string; profile: Profile; supported: string }>();
-const emit = defineEmits<{ close: []; accept: [value: Draft, ai: boolean] }>();
+const emit = defineEmits<{ close: []; accept: [value: Draft, ai: boolean, setup?: Setup] }>();
 const exam = props.path === '准备考试';
 const practice = props.path === '刷题练习';
 const upcoming = computed(
@@ -24,6 +26,13 @@ const upcoming = computed(
       )
       .sort((a, b) => a.date.localeCompare(b.date))[0],
 );
+const date = ref(upcoming.value?.date || '');
+const budget = ref<number | ''>('');
+const teacher = ref(false),
+  others = ref(''),
+  emphasis = ref('');
+const basic = ref<(typeof foundations)[number] | ''>('');
+const windows = computed(() => available(s.value, props.profile));
 const current = focus(props.profile);
 const topic = ref(current?.node || props.supported || '');
 const description = ref('');
@@ -49,7 +58,8 @@ const changing = computed(
     s.value.plans.some(
       (a) => a.subject === props.profile.subject && a.scope === current?.id && a.date >= localDate(),
     ) &&
-    (topic.value.trim() !== current?.node ||
+    ((teacher.value && current?.level !== '核心') ||
+      topic.value.trim() !== current?.node ||
       (!practice && props.profile.mode !== (exam ? '期末应试' : '长期学习'))),
 );
 onUnmounted(() => req.value?.abort());
@@ -95,15 +105,55 @@ async function propose(remote = false) {
       req.value = undefined;
     }
   } else if (text) goal.value = text;
+  if (exam) {
+    const inferred = intent(text);
+    date.value = inferred.date || upcoming.value?.date || '';
+    budget.value = inferred.minutes ?? '';
+    basic.value = inferred.background || '';
+    emphasis.value = inferred.emphasis || '';
+    teacher.value = false;
+  }
   ai.value = remote;
   review.value = true;
 }
 function accept() {
-  if (secretIn(goal.value + topic.value)) {
+  const extra = others.value
+    .split(/[，,、；;\n]/)
+    .map((x) => x.trim())
+    .filter(Boolean);
+  if (
+    extra.length > 15 ||
+    extra.some(
+      (x) =>
+        x.length > 120 || props.profile.scope.filter((row) => row.node === x).at(-1)?.level === '暂缓',
+    )
+  ) {
+    error.value = '请最多再选 15 项，每项不超过 120 字。暂缓项请先在学习详情里调整。';
+    return;
+  }
+  if (secretIn(goal.value + topic.value + others.value)) {
     error.value = '请移除密钥再继续';
     return;
   }
-  emit('accept', { goal: goal.value, topic: topic.value }, ai.value);
+  const linked = upcoming.value?.date === date.value ? upcoming.value : undefined;
+  emit(
+    'accept',
+    { goal: goal.value, topic: topic.value },
+    ai.value,
+    exam
+      ? {
+          teacher: teacher.value,
+          others: extra,
+          input: {
+            date: date.value || undefined,
+            minutes: budget.value || undefined,
+            background: basic.value || undefined,
+            event: linked?.id,
+            at: linked?.time?.start,
+          },
+        }
+      : undefined,
+  );
 }
 </script>
 <template>
@@ -162,6 +212,52 @@ function accept() {
         学习目标
         <input class="input" required maxlength="240" v-model="goal" />
       </label>
+      <template v-if="exam">
+        <label>
+          考试日期（不确定可留空）
+          <input class="input" type="date" v-model="date" :min="localDate()" />
+        </label>
+        <small v-if="upcoming && date === upcoming.date">
+          沿用已记录的考试 {{ upcoming.time?.start }}，本次不会修改日程。
+        </small>
+        <small v-if="windows.planned.length">
+          今天已安排 {{ windows.planned.map((a) => a.start + '–' + a.end).join('、') }}
+        </small>
+        <small v-if="windows.gaps.length">
+          今日课表空档 {{ windows.gaps.join('、') }}，请按实际空闲时间决定。
+        </small>
+        <label>
+          从现在能学几分钟？
+          <input
+            class="input"
+            type="number"
+            v-model="budget"
+            min="1"
+            max="1440"
+            placeholder="可留空，不设倒计时"
+          />
+        </label>
+        <label>
+          现在的基础
+          <select class="select" v-model="basic">
+            <option value="">先试一道题</option>
+            <option v-for="v in foundations">{{ v }}</option>
+          </select>
+        </label>
+        <small v-if="emphasis">你提到了「{{ emphasis }}」。请核对上面的知识点，必要时修改。</small>
+        <label>
+          <input type="checkbox" v-model="teacher" />
+          我确认老师强调过上面这个知识点
+        </label>
+        <details>
+          <summary>还有想复习的内容？</summary>
+          <label>
+            其他知识点（用顿号隔开）
+            <textarea v-model="others" class="textarea" maxlength="720" />
+          </label>
+          <small>只加入本轮清单，未确认的内容按通用建议安排。</small>
+        </details>
+      </template>
       <small v-if="changing">更换内容或方式后，原来的计划会暂停显示。已有学习记录仍然保留。</small>
       <button
         class="btn btn-primary"
