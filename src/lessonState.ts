@@ -27,6 +27,7 @@ export const actions = [
   'FINISH',
   'CHECK',
   'SHEET',
+  'LAB',
   'RETELL',
 ] as const;
 export type Action = (typeof actions)[number];

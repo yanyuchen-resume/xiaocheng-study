@@ -1,0 +1,20 @@
+
+> test
+> vitest run tests
+
+
+ RUN  v4.1.12 /root/workspace/xiaocheng-study
+
+
+ Test Files  12 passed (12)
+      Tests  66 passed (66)
+   Start at  10:57:46
+   Duration  1.37s (transform 1.19s, setup 0ms, import 3.54s, tests 521ms, environment 4ms)
+
+
+> build
+> vue-tsc --noEmit && vite build && node build-sw.mjs
+
+src/Tutor.vue(321,5): error TS2304: Cannot find name 'lab'.
+src/Tutor.vue(723,24): error TS2339: Property 'lab' does not exist on type '{ sub: { id: string; name: string; category: string; cover: number; recent: number; }; citation: string; onClear?: ((...args: any[]) => any) | undefined; onConnect?: ((...args: any[]) => any) | undefined; onLocate?: ((...args: any[]) => any) | undefined; ... 14 more ...; $watch<T extends string | ((...args: any) => ...'.
+src/Tutor.vue(723,53): error TS2339: Property 'lab' does not exist on type '{ sub: { id: string; name: string; category: string; cover: number; recent: number; }; citation: string; onClear?: ((...args: any[]) => any) | undefined; onConnect?: ((...args: any[]) => any) | undefined; onLocate?: ((...args: any[]) => any) | undefined; ... 14 more ...; $watch<T extends string | ((...args: any) => ...'.

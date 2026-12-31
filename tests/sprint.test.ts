@@ -119,3 +119,13 @@ test('连续失误改变策略，历史题频不会扩张范围', () => {
     ),
   ).not.toContain('外部考点');
 });
+test('交卷后同一毫秒打开资料不会污染旧答卷的备份重算', async () => {
+  const { s, p } = setup();
+  const a = freeze(p, 5, now);
+  a.answers = ['8000'];
+  p.history.push(grade(p, a, true, true, false, now));
+  dispatch(p, 'LAB', now);
+  expect(
+    (await unpack(await pack(s, async () => new Blob()))).data.profiles[0].history[0].eligible,
+  ).toBe(true);
+});

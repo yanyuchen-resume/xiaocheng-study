@@ -28,6 +28,7 @@ export const errors = [
   '未知',
 ] as const;
 const test = z.strictObject({
+  actionCount: z.int().nonnegative().optional(),
   reasoning: str.max(3000).optional(),
   usedHelp: z.boolean().optional(),
 
@@ -191,6 +192,7 @@ export function freeze(p: Profile, minutes: number, now = Date.now()): Paper {
     subject: p.subject,
     node: f.node,
     scopeId: f.id,
+    actionCount: p.actions?.length ?? 0,
     started: now,
     minutes,
     questions: [{ id: uid(), ...q }],
@@ -219,8 +221,12 @@ export function grade(
     0,
     ...p.turns.filter((x) => x.node === a.node).map((x) => x.drill?.completed || x.time),
     ...(p.actions || [])
+      .slice(0, a.actionCount)
       .filter(
-        (x) => x.node === a.node && x.time <= a.started && ['CHECK', 'SHEET', 'RETELL'].includes(x.type),
+        (x) =>
+          x.node === a.node &&
+          x.time <= a.started &&
+          ['CHECK', 'SHEET', 'RETELL', 'LAB'].includes(x.type),
       )
       .map((x) => x.time),
     ...p.history.filter((h) => h.node === a.node).map((x) => x.ended),

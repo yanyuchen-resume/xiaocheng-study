@@ -143,13 +143,11 @@ test('讲解安全显示公式与表格，原始资料可回跳', async ({ page:
   await p.getByText(/已保存配置/).waitFor();
   await p.click('#nav-study');
   await p.getByRole('button', { name: '会计学原理 专业核心' }).click();
-  await p
-    .getByLabel('导入资料')
-    .setInputFiles({
-      name: '教材.md',
-      mimeType: 'text/plain',
-      buffer: Buffer.from('# 会计\n资产负债表反映财务状况'),
-    });
+  await p.getByLabel('导入资料').setInputFiles({
+    name: '教材.md',
+    mimeType: 'text/plain',
+    buffer: Buffer.from('# 会计\n资产负债表反映财务状况'),
+  });
   await click(p, '刷题练习');
   await click(p, '确认，开始学习');
   await p.getByLabel('提问', { exact: true }).fill('资产负债');
@@ -163,4 +161,20 @@ test('讲解安全显示公式与表格，原始资料可回跳', async ({ page:
   await click(p, '用户提供的摘录');
   await click(p, '回到教材原文');
   await expect(p.getByRole('dialog')).toContainText('资产负债表反映财务状况');
+});
+test('离线借贷平衡示例、输入纠错与测试隔离', async ({ page: p }) => {
+  await enter(p);
+  await click(p, '刷题练习');
+  await click(p, '确认，开始学习');
+  await click(p, '动手算一算');
+  const dialog = p.getByRole('dialog');
+  await dialog.getByLabel(/我的结果/).fill('1/0');
+  await expect(dialog).toContainText('请填数字');
+  await dialog.getByLabel(/我的结果/).fill('5000+1000');
+  await expect(dialog).toContainText('算对了');
+  await dialog.getByLabel('新增借款', { exact: false }).press('ArrowRight');
+  await expect(dialog).toContainText('1100');
+  await click(p, '关闭');
+  await click(p, '测测自己是否真的学会');
+  await expect(p.getByText('动手算一算')).toHaveCount(0);
 });

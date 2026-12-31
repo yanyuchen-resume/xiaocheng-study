@@ -15,6 +15,7 @@ export const labels = {
   SKIP: '先跳过',
   FINISH: '今天学到这里',
   CHECK: '快速诊断',
+  LAB: '动手算一算',
   SHEET: '考前一页纸',
   RETELL: '用自己的话讲一遍',
 };
@@ -74,7 +75,7 @@ export function dispatch(
   } else if (action === 'SKIP') {
     if (p.sprint) p.sprint.resumed = p.sprint.resumed?.filter((x) => x !== p.focus);
     if (!activeSprint(p) || p.phase !== '学习' || snapshotNow.pending) throw Error('暂时不能跳过');
-  } else if (action === 'RETELL' || action === 'SHEET') {
+  } else if (action === 'RETELL' || action === 'SHEET' || action === 'LAB') {
     if (snapshotNow.pending) throw Error('请先提交练习');
   } else if (action !== 'FINISH' && !choices(p, now).includes(action))
     throw Error('操作不适用于当前阶段');

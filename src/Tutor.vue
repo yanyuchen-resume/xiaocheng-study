@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import TeachingText from './TeachingText.vue';
+import Lab from './Lab.vue';
 import Retell from './Retell.vue';
 import type { Retelling } from './lessonState';
 import { summarize } from './papers';
@@ -237,6 +238,7 @@ watch(
   },
   { immediate: true },
 );
+const lab = ref(false);
 const retell = ref<InstanceType<typeof Retell>>(),
   testLink = ref<HTMLElement>();
 async function saveRetelling(value: Retelling) {
@@ -316,6 +318,10 @@ async function quick(action: Action) {
     }))
   )
     return;
+  if (action === 'LAB') {
+    lab.value = true;
+    return;
+  }
   if (action === 'SHEET') {
     showSheet.value = true;
     return;
@@ -713,6 +719,10 @@ watch(
             重新开始学习
           </button>
 
+          <template v-if="f && canTeach(p)">
+            <button class="chip" @click="quick('LAB')">动手算一算</button>
+            <Lab v-if="lab" :topic="f.node" @close="lab = false" />
+          </template>
           <Retell
             ref="retell"
             v-if="f && canTeach(p)"

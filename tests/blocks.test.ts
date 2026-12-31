@@ -21,3 +21,11 @@ test('整数比例精确核对、百分比、货币单位和半入，拒绝表�
     expect(() => calculate(v)).toThrow();
   expect(correct(item, '12.00000000000000001')).toBe(false);
 });
+import { curve, interest } from '../src/lab';
+test('复利只在最后四舍五入，曲线与切线同源', () => {
+  expect(interest(1000, 5, 3)).toBe('1157.63');
+  expect(interest(100, 0, 20)).toBe('100.00');
+  expect(() => interest(1, 0, -3)).toThrow();
+  expect(curve(5)).toEqual({ slope: 10, cost: 30 });
+  expect(() => curve(5.5)).toThrow();
+});
