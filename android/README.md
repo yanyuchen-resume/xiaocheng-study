@@ -1,6 +1,6 @@
 # Android 预览包
 
-`com.yanyuchen.xiaochengstudy`，minSdk 24，targetSdk 34。仅声明 INTERNET。预览 4 使用 APK 内的静态页面，网页重新部署不会替换已安装的程序。请安装同包名、同签名且版本号更高的 APK 更新。先备份，若签名不匹配请保留原应用和数据。
+`com.yanyuchen.xiaochengstudy`，minSdk 24，targetSdk 34。仅声明 INTERNET。预览 5 使用 APK 内的静态页面，网页重新部署不会替换已安装的程序。请安装同包名、同签名且版本号更高的 APK 更新。先备份，若签名不匹配请保留原应用和数据。
 
 ## 本地构建
 
@@ -17,7 +17,7 @@ sh android/build.sh
 sh android/verify.sh
 ```
 
-脚本重建 android/build，打包 dist、编译、对齐、签名并验证。产物为 android/build/xiaocheng-study-preview-4.apk。验证脚本检查权限、签名与 assets 一致性。实测环境用独立 r8.jar，其他 SDK 组合需自行验证。
+脚本重建 android/build，打包 dist、编译、对齐、签名并验证。产物为 android/build/xiaocheng-study-preview-5.apk。验证脚本检查权限、签名与 assets 一致性。实测环境用独立 r8.jar，其他 SDK 组合需自行验证。
 
 ## 数据路径
 

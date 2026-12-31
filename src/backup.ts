@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { schema, type State } from './model';
+import { analyze } from './papers';
 import { indexKey } from './library';
 import { secretIn } from './gateway';
 import { grade } from './harness';
@@ -52,6 +53,18 @@ export function validate(s: State) {
           a.answers.length === 1 &&
           p.scope.some((x) => x.id === a.scopeId && x.node === a.node),
       );
+      if (a.actionCount !== undefined)
+        requireValid(
+          a.actionCount <= (p.actions?.length ?? 0) &&
+            !(p.actions || [])
+              .slice(a.actionCount)
+              .some(
+                (x) =>
+                  x.time < a.started &&
+                  x.node === a.node &&
+                  ['CHECK', 'LAB', 'RETELL', 'SHEET'].includes(x.type),
+              ),
+        );
       const check = grade(
         { ...p, history, turns: p.turns.filter((x) => x.time <= a.started), focus: a.scopeId },
         a,
@@ -113,12 +126,23 @@ export async function unpack(b: Blob) {
   requireValid(offset === b.size);
   for (const book of data.books) {
     requireValid(files.get(book.id)?.size === book.size);
+    if (book.analysis) requireValid(book.status === '已索引');
     if (book.status === '已索引') {
       const pages = z
         .string()
         .array()
         .min(1)
         .parse(JSON.parse(await files.get(indexKey(book.id))!.text()));
+      if (book.analysis) {
+        const base = await analyze(pages);
+        requireValid(
+          base.fingerprint === book.analysis.fingerprint &&
+            base.questions.length === book.analysis.questions.length,
+        );
+        book.analysis.questions.forEach((q, i) =>
+          requireValid(q.page === base.questions[i].page && q.excerpt === base.questions[i].excerpt),
+        );
+      }
       requireValid(
         book.pos < pages.length &&
           pages.length === book.chapters.length &&

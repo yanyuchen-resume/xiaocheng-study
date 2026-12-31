@@ -108,7 +108,10 @@ function close() {
       </small>
       <details v-for="r in stats.rows" class="panel">
         <summary>{{ r.node }} · {{ r.count }} 题 · {{ r.papers }} 份卷</summary>
-        <p>已知 {{ r.points }} 分，占已知分 {{ r.share }} · {{ r.kinds.join('、') }}</p>
+        <p>
+          {{ r.known ? '已知 ' + r.points + ' 分' : '分值未知' }}，占已知分 {{ r.share }} ·
+          {{ r.kinds.join('、') }}
+        </p>
         <small>{{ r.sources.join('；') }}</small>
       </details>
     </div>

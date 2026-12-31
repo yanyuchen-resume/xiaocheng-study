@@ -1,0 +1,133 @@
+
+> test
+> vitest run tests
+
+
+ RUN  v4.1.12 /root/workspace/xiaocheng-study
+
+
+ Test Files  13 passed (13)
+      Tests  67 passed (67)
+   Start at  10:59:32
+   Duration  1.29s (transform 1.28s, setup 0ms, import 3.69s, tests 425ms, environment 5ms)
+
+
+> build
+> vue-tsc --noEmit && vite build && node build-sw.mjs
+
+vite v7.3.8 building client environment for production...
+transforming...
+node_modules/zod/v4/core/util.js (400:0): A comment
+
+"// Wrapped in a `@__PURE__` IIFE: esbuild never tree-shakes a top-level initializer that contains a member access on `Number`, so the bare object literal survived into every bundle."
+
+in "node_modules/zod/v4/core/util.js" contains an annotation that Rollup cannot interpret due to the position of the comment. The comment will be removed to avoid issues.
+node_modules/zod/v4/core/regexes.js (74:0): A comment
+
+"/** Anchors a pattern source. The interpolation lives here rather than at the call site because
+ * esbuild will not drop a `@__PURE__` call whose own argument interpolates a variable, but it
+ * will drop `anchor(dateSource)`. Keeping it inline pinned `date` into every bundle. */"
+
+in "node_modules/zod/v4/core/regexes.js" contains an annotation that Rollup cannot interpret due to the position of the comment. The comment will be removed to avoid issues.
+✓ 178 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                              1.26 kB │ gzip:   0.66 kB
+dist/assets/pdf.worker.min-CIqJB0yW.mjs  1,271.92 kB
+dist/assets/index-MQeWah57.css              57.59 kB │ gzip:  12.29 kB
+dist/assets/katex-CUq3fo-0.js              262.26 kB │ gzip:  77.97 kB
+dist/assets/index-DNBlRQ0P.js              387.13 kB │ gzip: 139.47 kB
+dist/assets/pdf-CSBJaSV9.js                450.84 kB │ gzip: 135.42 kB
+✓ built in 3.36s
+Note: src/com/yanyuchen/xiaochengstudy/MainActivity.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+done: build/xiaocheng-study-preview-5.apk
+PASS zipalign
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+package: name='com.yanyuchen.xiaochengstudy' versionCode='5' versionName='0.1.0-preview.5' platformBuildVersionName='14' platformBuildVersionCode='34' compileSdkVersion='34' compileSdkVersionCodename='14'
+sdkVersion:'24'
+targetSdkVersion:'34'
+uses-permission: name='android.permission.INTERNET'
+d097c4118d239ad658c14ecdfe6631c053ad1cb1d61b034d8f7824bc700d0601  android/build/xiaocheng-study-preview-5.apk
+PASS embedded asset count and exact bytes 16
+PASS v1 to v2 same-origin upgrade, pending paper, original response, L3, book content and IDs
+PASS browser to local Python, fixed zhipu upstream mock, streaming and usage
+PASS browser to local Python, fixed silicon upstream mock, streaming and usage
+PASS sanitized billing failure
+PASS foreign origins, unknown targets, missing key, redirects denied
+
+> e2e
+> playwright test --timeout 35000
+
+[WebServer] (node:9865) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:9889) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 47 tests using 1 worker
+
+(node:9914) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 e2e/android.spec.ts:2:1 › Android 打包路径用模拟端口导出 ICS、原件和备份并恢复 (6.6s)
+  ✓   2 e2e/assessment.spec.ts:6:3 › 经济数学 交卷前隐藏解析，刷新保留声明 (3.6s)
+  ✓   3 e2e/assessment.spec.ts:6:3 › 政治经济学 交卷前隐藏解析，刷新保留声明 (4.1s)
+  ✓   4 e2e/byok.spec.ts:31:3 › 首次引导与官方步骤，跳过后可从设置重入 360 (1.8s)
+  ✓   5 e2e/byok.spec.ts:31:3 › 首次引导与官方步骤，跳过后可从设置重入 1280 (1.7s)
+  ✓   6 e2e/byok.spec.ts:65:1 › 跨年过期活动停止推荐，核验过期不展示免费标价 (344ms)
+  ✓   7 e2e/byok.spec.ts:74:1 › 四家 P0 仅按授权请求，失败保留旧连接，跨模型不改档案，刷新锁定 (5.2s)
+  ✓   8 e2e/byok.spec.ts:187:1 › 取消和更改地址不会保存或串用旧凭据 (535ms)
+  ✓   9 e2e/byok.spec.ts:211:3 › 已有档案在设置直接查看大学生权益并返回 320 (746ms)
+  ✓  10 e2e/byok.spec.ts:211:3 › 已有档案在设置直接查看大学生权益并返回 390 (864ms)
+  ✓  11 e2e/byok.spec.ts:211:3 › 已有档案在设置直接查看大学生权益并返回 1280 (933ms)
+  ✓  12 e2e/byok.spec.ts:246:1 › 学生页只强调有效的抵扣金，未确认的七家可展开 (400ms)
+  ✓  13 e2e/byok.spec.ts:264:1 › 学生权益过复核期无领取链接 (234ms)
+  ✓  14 e2e/context.spec.ts:2:1 › 重新进入后按次授权连续教学与教材，停止无需网络 (3.9s)
+  ✓  15 e2e/delivery.spec.ts:3:1 › 生产离线启动，TXT 和普通备份跨上下文恢复 (7.1s)
+  ✓  16 e2e/delivery.spec.ts:56:1 › Chromium 安装条件和静态缓存 (301ms)
+  ✓  17 e2e/delivery.spec.ts:74:1 › 仅清理测试上下文，确认词错误保留原件 (2.5s)
+  ✓  18 e2e/delivery.spec.ts:108:1 › 缓存更新提示不打断正在进行的测试 (2.6s)
+  ✓  19 e2e/icons.spec.ts:3:1 › 图标离线可用，品牌色、裁切安全区与单色透明层正确 (431ms)
+  ✓  20 e2e/library.spec.ts:2:1 › Markdown 持久化、跨章、笔记、不执行标签 (4.0s)
+  ✓  21 e2e/library.spec.ts:28:1 › 真实文本 PDF 及空白 PDF (2.4s)
+  ✓  22 e2e/library.spec.ts:51:1 › 原版 PDF 渲染图形、翻页、搜索、笔记及重开 (4.6s)
+  ✓  23 e2e/library.spec.ts:105:1 › 未保存的笔记能取消翻页，保存后才反馈成功 (1.9s)
+Chromium synthetic DOM clicks, milliseconds {"origin":27,"before":161.69024658203125,"after":161.69024658203125,"sameTrack":true,"supported":true,"long":[],"latency":[5.8999998569488525,16.600000143051147,16.59999990463257,16.59999990463257,16.40000009536743,16.799999952316284,16.600000143051147,18.399999856948853,16.600000143051147,16.700000047683716,16.600000143051147,16.799999952316284,16.700000047683716,16.90000009536743],"gaps":[16.69999999999999,16.69999999999999,16.600000000000023,16.69999999999999,16.69999999999999,16.600000000000023,16.69999999999999,16.599999999999966,16.700000000000045,16.69999999999999,16.599999999999966,16.800000000000068,16.59999999999991,16.600000000000023,16.700000000000045,16.699999999999932,16.700000000000045,16.600000000000023,16.699999999999932,16.600000000000023,16.700000000000045,16.600000000000023,16.699999999999932,16.700000000000045,16.699999999999932,16.700000000000045,16.600000000000023,16.699999999999932,16.600000000000023,16.700000000000045,16.699999999999932,16.700000000000045,16.600000000000023,16.699999999999932,16.600000000000023,16.700000000000045,16.600000000000023,16.699999999999932,16.700000000000045,16.600000000000023,16.699999999999932,16.600000000000023,16.700000000000045,16.799999999999955,16.59999999999991,16.600000000000136,16.700000000000045,16.699999999999818,16.700000000000045,16.600000000000136,16.699999999999818,16.600000000000136,16.700000000000045,16.699999999999818,16.700000000000045,16.700000000000045,16.5,16.799999999999955,16.700000000000045,16.5,16.700000000000045,16.799999999999955,16.59999999999991,16.700000000000045,16.700000000000045,16.5,16.700000000000045,16.700000000000045,16.699999999999818,16.700000000000045,16.600000000000136],"fps":60,"over33ms":0}
+  ✓  24 e2e/motion.spec.ts:7:1 › 中断滑动、连续切换与实际帧间隔采样 (1.6s)
+  ✓  25 e2e/motion.spec.ts:62:1 › 动效偏好保留、系统优先、回到书架恢复滚动 (692ms)
+  ✓  26 e2e/motion.spec.ts:81:1 › 底部表单防误关、返回焦点、桌面居中、返回事件 (1.4s)
+  ✓  27 e2e/schedule.spec.ts:2:1 › 导入预览、重载和重复迁移 (1.3s)
+  ✓  28 e2e/schedule.spec.ts:23:1 › 确认学习计划并从历史恢复 (1.9s)
+  ✓  29 e2e/sprint.spec.ts:11:1 › 考前一页纸离线回忆与导出，诊断不能提升独立证据 (2.7s)
+  ✓  30 e2e/sprint.spec.ts:45:1 › 只剩 8 分钟进入收尾，不自动创建计划或继续诊断 (2.5s)
+  ✓  31 e2e/sprint.spec.ts:56:1 › 校正试卷与重复导入，回跳原始题目 (1.9s)
+  ✓  32 e2e/sprint.spec.ts:85:1 › 模拟模型复述拒绝授级，用户明确同意才传输 (2.8s)
+  ✓  33 e2e/sprint.spec.ts:121:1 › 讲解安全显示公式与表格，原始资料可回跳 (3.5s)
+  ✓  34 e2e/sprint.spec.ts:165:1 › 离线借贷平衡示例、输入纠错与测试隔离 (2.5s)
+  ✓  35 e2e/teach.spec.ts:2:1 › 独立考试重载保持、不显示答案、提交后证据 (3.6s)
+  ✓  36 e2e/teach.spec.ts:24:1 › 兼容接口协议夹具与最小上下文 (2.1s)
+  ✓  37 e2e/teach.spec.ts:52:1 › 独立考试隔离已打开的另一窗口，停止后不得续题 (2.7s)
+  ✓  38 e2e/teach.spec.ts:89:1 › 教材按次授权，练习冻结评分且不作独立证据 (4.3s)
+  ✓  39 e2e/ui.spec.ts:2:1 › 学科和主题跨刷新 (740ms)
+  ✓  40 e2e/ui.spec.ts:20:3 › 四页视觉 390 (1.3s)
+  ✓  41 e2e/ui.spec.ts:20:3 › 四页视觉 1280 (1.3s)
+  ✓  42 e2e/ui.spec.ts:31:1 › 窄屏导航、系统外观与横向溢出 (1.4s)
+  ✓  43 e2e/ux.spec.ts:9:1 › 首次使用 · 设学期、排课、考试、资料、复习、错题、恢复和计划 (6.0s)
+  ✓  44 e2e/ux.spec.ts:78:1 › 模型只返回建议，拒绝额外字段，未经确认不改目标范围 (1.3s)
+  ✓  45 e2e/ux.spec.ts:113:1 › 分段 SSE · 读旧消息不被拉回，取消后没有半条历史 (1.8s)
+  ✓  46 e2e/ux.spec.ts:169:3 › 备考、事项与学期面板适应放大字体 320 (948ms)
+  ✓  47 e2e/ux.spec.ts:169:3 › 备考、事项与学期面板适应放大字体 1280 (908ms)
+
+  47 passed (1.9m)

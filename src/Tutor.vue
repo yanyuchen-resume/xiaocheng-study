@@ -186,6 +186,13 @@ function update(fn: (v: Profile) => void) {
       d.profiles.push(x);
     }
     fn(x);
+    if (
+      secretIn(x.goal) ||
+      secretIn(x.memory) ||
+      secretIn(x.scope.at(-1)?.reason || '') ||
+      secretIn(x.scope.at(-1)?.node || '')
+    )
+      throw Error();
   });
 }
 async function lock() {
@@ -210,6 +217,12 @@ async function lock() {
 }
 async function start() {
   if (req.value || !canAssess.value) return;
+  if (
+    activeSprint(p.value) &&
+    closeDue(p.value) &&
+    !confirm('本轮已到收尾时间。仍要开始这次限时测试吗？')
+  )
+    return;
   await change((d) => {
     if (d.paper) throw Error();
     d.paper = freeze(
@@ -332,13 +345,11 @@ async function quick(action: Action) {
     if (canAssess.value) await start();
     return;
   }
-  const prev = p.value.turns.filter((t) => t.node === f.value?.node).at(-1);
+  const record = p.value.actions?.at(-1)?.record;
+  const lastTest = p.value.history.find((h) => h.id === record);
+  const lastPractice = p.value.turns.find((t) => t.id === record);
   const reference =
-    action === 'WHY'
-      ? recent.value?.questions[0].prompt || prev?.reply
-      : action === 'SIMILAR'
-        ? prev?.reply
-        : '';
+    action === 'WHY' || action === 'SIMILAR' ? lastTest?.questions[0].prompt || lastPractice?.reply : '';
   followUp(
     (reference ? '围绕这道题：' + reference.slice(0, 500) + '。' : '') +
       (exercise ? '请给我一道新的基础练习。' : labels[action]),

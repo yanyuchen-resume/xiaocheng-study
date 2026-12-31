@@ -76,6 +76,7 @@ export function summarize(books: Book[], subject: string) {
     {
       node: string;
       points: number;
+      known: number;
       count: number;
       papers: Set<string>;
       kinds: Set<string>;
@@ -102,6 +103,7 @@ export function summarize(books: Book[], subject: string) {
         groups.set(key, {
           node: key,
           points: 0,
+          known: 0,
           count: 0,
           papers: new Set(),
           kinds: new Set(),
@@ -115,6 +117,7 @@ export function summarize(books: Book[], subject: string) {
       if (q.points === null) missing++;
       else {
         const n = Math.round(q.points * 100);
+        row.known++;
         row.points += n;
         total += n;
       }
@@ -127,7 +130,7 @@ export function summarize(books: Book[], subject: string) {
       papers: x.papers.size,
       kinds: [...x.kinds],
       points: x.points / 100,
-      share: total ? ((100 * x.points) / total).toFixed(1) + '%' : '未知',
+      share: total && x.known ? ((100 * x.points) / total).toFixed(1) + '%' : '未知',
     }));
   return { rows, included, total: total / 100, missing };
 }

@@ -41,6 +41,7 @@ test('只解析明确日期和单次时长，跨年且不把自述当成绩', ()
 test('按确认时间裁剪，主动收尾禁止模型追加练习，明确停止不能续教', () => {
   const { s, p } = setup(12);
   expect(remaining(p.sprint!, now)).toBe(12);
+  expect(remaining(p.sprint!, now - 5000)).toBe(12);
   dispatch(p, 'CHECK', now, { index: 0, choice: -1 });
   expect(diagnostic(p, now)).toBeUndefined();
   expect(route(p, [], now).map((x) => x.minutes)).toEqual([8, 0]);
@@ -128,4 +129,36 @@ test('交卷后同一毫秒打开资料不会污染旧答卷的备份重算', as
   expect(
     (await unpack(await pack(s, async () => new Blob()))).data.profiles[0].history[0].eligible,
   ).toBe(true);
+});
+test('用户确认的前置知识、暂缓与截止时间约束', () => {
+  const { p } = setup();
+  const more = p.scope.find((x) => x.node === '应收账款')!;
+  more.node = '会计分录';
+  more.rank = 'P0';
+  more.level = '核心';
+  const sorted = route(p, [], now);
+  expect(sorted[0].x.node).toBe(node);
+  expect(sorted[0].reason).toContain('会计分录 的基础');
+  more.level = '暂缓';
+  expect(route(p).some((x) => x.x.node === '会计分录')).toBe(false);
+  const start = new Date('2026-12-31T09:55:00').getTime();
+  connectSprint(p, { date: '2026-12-31', at: '10:00', minutes: 120 }, false, [], start);
+  expect(remaining(p.sprint!, start)).toBe(5);
+  reconcile(p, start);
+  expect(p.phase).toBe('收尾');
+});
+import { recurring, script } from '../src/harness';
+test('错因要有同节点两次独立错误，帮助下作答与无标签不算', () => {
+  const { p } = setup();
+  for (let i = 0; i < 4; i++) {
+    const a = freeze(p, 5, now + i * 1000);
+    a.answers = ['1'];
+    const row = grade(p, a, i !== 2, true, false, a.started + 1);
+    if (i !== 1) row.mistake = '概念分类';
+    p.history.push(row);
+    expect(recurring(p)).toBe(i === 3 ? '概念分类' : undefined);
+  }
+  expect(script(p, '会计学原理')).toContain('针对概念分类');
+  p.focus = p.sprint!.scopes[1];
+  expect(recurring(p)).toBeUndefined();
 });

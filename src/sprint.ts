@@ -94,7 +94,7 @@ export function remaining(t: Sprint, now: number) {
   const ends: number[] = [];
   if (t.minutes) ends.push(t.start + t.minutes * 60000);
   if (t.date) ends.push(new Date(t.date + 'T' + (t.at || '23:59')).getTime());
-  return Math.max(0, Math.ceil((Math.min(...ends) - now) / 60000));
+  return Math.max(0, Math.ceil((Math.min(...ends) - Math.max(t.start, now)) / 60000));
 }
 export function activeSprint(p: Profile) {
   return p.mode === '期末应试' && p.focus && p.sprint?.scopes.includes(p.focus) ? p.sprint : undefined;
@@ -106,13 +106,21 @@ export function closeDue(p: Profile, now = Date.now()) {
 export function reconcile(p: Profile, now = Date.now()) {
   if (p.phase === '学习' && closeDue(p, now)) p.phase = '收尾';
 }
-export type Signal = { node: string; papers: number; points: number; count: number; kinds: string[] };
+export type Signal = {
+  node: string;
+  papers: number;
+  points: number;
+  known?: number;
+  count: number;
+  kinds: string[];
+};
 export function route(p: Profile, signals: Signal[] = [], now = Date.now()) {
   const t = activeSprint(p);
   if (!t || p.phase === '已停止') return [];
   const left = remaining(t, now);
   let budget = left;
   const closing = left <= 10 || p.phase === '收尾';
+  const passGoal = /及格|稳过|过线/.test(p.goal);
   const list = p.scope
     .filter((x) => t.scopes.includes(x.id) && x.level !== '暂缓')
     .map((x) => {
@@ -135,7 +143,7 @@ export function route(p: Profile, signals: Signal[] = [], now = Date.now()) {
         (missed ? 12 : 0) -
         (learned ? 35 : 0) +
         (paper ? Math.min(8, paper.papers * 2 + paper.points / 10) : 0) -
-        cost / 3;
+        cost / (passGoal ? 1.5 : 3);
       const task = closing
         ? missed
           ? '回看错题'
@@ -154,7 +162,13 @@ export function route(p: Profile, signals: Signal[] = [], now = Date.now()) {
       const reason = [
         x.level === '核心' ? '已确认重点' : x.level === '暂定' ? '通用建议' : x.level,
         missed ? '有失误' : '',
-        paper ? '往卷 ' + paper.papers + ' 份 · 已知 ' + paper.points + ' 分' : '',
+        passGoal && !learned ? '先保基础步骤' : '',
+        paper
+          ? '往卷 ' +
+            paper.papers +
+            ' 份' +
+            (paper.known === 0 ? ' · 分值未知' : ' · 已知 ' + paper.points + ' 分')
+          : '',
         learned ? '有独立证据' : '',
       ]
         .filter(Boolean)

@@ -33,11 +33,11 @@ const current = computed(() => focus(props.p)!);
 const tip = computed(() => last.value && card(current.value.node)?.checks[last.value.index][3]);
 </script>
 <template>
-  <div v-if="t" class="stack">
+  <div v-if="t" class="stack sprint-path">
     <strong>考前速通 · {{ t.date || '考试日期待定' }} {{ t.at }}</strong>
     <small v-if="minutes !== Infinity">
       {{ minutes ? '本轮最多还剩 ' + minutes + ' 分钟' : '本轮时间已到'
-      }}{{ t.date && !t.at ? ' · 未知开考时间，日期仅按当天结束估算' : '' }}
+      }}{{ t.date && !t.at && !t.minutes ? ' · 未知开考时间，日期仅按当天结束估算' : '' }}
     </small>
     <small v-if="p.phase === '收尾'">先不学新内容。回顾已有思路，核对易错点。</small>
     <small v-if="p.phase === '学习'">按你的清单建议时长，不占用课表。往卷不代表下次考试。</small>
@@ -104,31 +104,66 @@ const tip = computed(() => last.value && card(current.value.node)?.checks[last.v
       <button class="chip" v-if="!packaged && !hide" @click="print">打印复习资料</button>
     </div>
   </Modal>
+  <Teleport to="body" v-if="open && !hide">
+    <div class="print-review" aria-hidden="true">
+      <h1>考前一页纸</h1>
+      <section v-for="(row, i) in lines" :key="i">
+        <h2>{{ row.title }}</h2>
+        <p>{{ row.body }}</p>
+        <small>{{ row.source }}</small>
+      </section>
+    </div>
+  </Teleport>
 </template>
 <style>
+.sprint-path .chip {
+  background: var(--surface-2);
+  border: 1px solid var(--text-secondary);
+}
+.revision-sheet .panel {
+  padding: var(--space-md);
+  gap: var(--space-sm);
+  background: var(--bg);
+}
+.revision-sheet p {
+  margin: 0;
+}
+.print-review {
+  display: none;
+}
 @media print {
-  body:has(.revision-sheet) #app,
-  dialog:has(.revision-sheet) button,
-  .revision-sheet label {
-    display: none !important;
-  }
-  dialog:has(.revision-sheet) {
-    position: static !important;
-    max-height: none !important;
-    width: 100% !important;
-    max-width: none !important;
+  html:has(.print-review),
+  body:has(.print-review) {
     overflow: visible !important;
+    height: auto !important;
     background: white !important;
     color: black !important;
-    transform: none !important;
   }
-  dialog:has(.revision-sheet)::backdrop {
-    background: none;
+  body:has(.print-review) > :not(.print-review) {
+    display: none !important;
   }
-  .revision-sheet .panel {
+  .print-review {
+    display: block;
+    padding: 12mm;
+    font-size: 12pt;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+  .print-review section {
     break-inside: avoid;
-    color: black;
-    background: white;
+    margin-block: 4mm;
+  }
+  .print-review h1 {
+    font-size: 17pt;
+  }
+  .print-review h2 {
+    font-size: 13pt;
+  }
+  .print-review p {
+    margin: 1mm 0;
+  }
+  .print-review small {
+    color: #444;
   }
 }
 </style>

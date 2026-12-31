@@ -59,3 +59,28 @@ test('拒绝无题号、生成分值和模型授级', async () => {
     }).success,
   ).toBe(false);
 });
+test('备份中题目来源发生错配时拒绝恢复', async () => {
+  const s = initial(),
+    subject = s.subjects[0].id,
+    id = uuid();
+  const data = ['1. 求导数'];
+  const analysis = await analyze(data);
+  s.books.push({
+    id,
+    subject,
+    title: '来源.txt',
+    kind: '题库',
+    status: '已索引',
+    notes: [],
+    chapters: ['a'],
+    size: 1,
+    pos: 0,
+    analysis,
+  });
+  expect(summarize(s.books, subject).rows[0].share).toBe('未知');
+  const backup = await pack(
+    s,
+    async (key) => new Blob([key === indexKey(id) ? JSON.stringify(['1. 换成了别的资料']) : 'a']),
+  );
+  await expect(unpack(backup)).rejects.toThrow();
+});

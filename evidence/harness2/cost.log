@@ -1,0 +1,13 @@
+
+ RUN  v4.1.12 /root/workspace/xiaocheng-study
+
+stdout | tests/learning-cost.test.ts > 记录合成教学负载与预算，禁止整份档案入模
+{"turns":100,"minimalEstimate":625,"memoryEstimate":1641,"naiveTurnsOnlyEstimate":33229,"runs":100,"contextAndPlanMedianMs":0.3138539999999921,"p95Ms":0.9997399999999743,"splitAndHashMs":6.145782000000054,"questions":100}
+
+ ✓ tests/learning-cost.test.ts > 记录合成教学负载与预算，禁止整份档案入模 53ms
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  10:58:42
+   Duration  600ms (transform 159ms, setup 0ms, import 294ms, tests 54ms, environment 0ms)
+

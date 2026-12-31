@@ -8,6 +8,7 @@ import { localDate } from './schedule';
 import { guidanceMessages, parseSuggestion, type Draft, type Path } from './guidance';
 import { intent, available, type Setup } from './sprint';
 import { foundations } from './lessonState';
+import { summarize } from './papers';
 import Modal from './Modal.vue';
 const props = defineProps<{ path: Path; name: string; profile: Profile; supported: string }>();
 const emit = defineEmits<{ close: []; accept: [value: Draft, ai: boolean, setup?: Setup] }>();
@@ -32,6 +33,16 @@ const teacher = ref(false),
   others = ref(''),
   emphasis = ref('');
 const basic = ref<(typeof foundations)[number] | ''>('');
+const prior = computed(() =>
+  summarize(s.value.books, props.profile.subject)
+    .rows.filter((x) => x.node !== '未分类')
+    .slice(0, 4),
+);
+const reading = computed(() =>
+  s.value.books
+    .filter((b) => b.subject === props.profile.subject && b.status === '已索引' && b.kind !== '题库')
+    .slice(0, 3),
+);
 const windows = computed(() => available(s.value, props.profile));
 const current = focus(props.profile);
 const topic = ref(current?.node || props.supported || '');
@@ -111,6 +122,8 @@ async function propose(remote = false) {
     budget.value = inferred.minutes ?? '';
     basic.value = inferred.background || '';
     emphasis.value = inferred.emphasis || '';
+    if (!remote && emphasis.value && /分录/.test(emphasis.value) && /会计/.test(props.name))
+      topic.value = '会计分录';
     teacher.value = false;
   }
   ai.value = remote;
@@ -191,13 +204,23 @@ function accept() {
       </small>
       <label>
         这次要学什么
-        <input required maxlength="120" class="input" v-model="topic" placeholder="写一个知识点或章节" />
+        <input
+          required
+          maxlength="120"
+          class="input"
+          v-model="topic"
+          @input="teacher = false"
+          placeholder="写一个知识点或章节"
+        />
       </label>
       <button
         type="button"
         v-if="supported && topic !== supported"
         class="chip"
-        @click="topic = supported"
+        @click="
+          topic = supported;
+          teacher = false;
+        "
       >
         试试离线题 · {{ supported }}
       </button>
@@ -213,6 +236,24 @@ function accept() {
         <input class="input" required maxlength="240" v-model="goal" />
       </label>
       <template v-if="exam">
+        <details v-if="prior.length || reading.length">
+          <summary>从我的资料选起点</summary>
+          <small v-for="b in reading">{{ b.kind }} · {{ b.title }} · 可在学习助手里选用原文</small>
+          <div class="line">
+            <button
+              v-for="r in prior"
+              type="button"
+              class="chip"
+              @click="
+                topic = r.node;
+                teacher = false;
+              "
+            >
+              {{ r.node }} · 往卷 {{ r.papers }} 份
+            </button>
+          </div>
+          <small>往卷只作参考，不代表老师要求。</small>
+        </details>
         <label>
           考试日期（不确定可留空）
           <input class="input" type="date" v-model="date" :min="localDate()" />

@@ -39,7 +39,9 @@ export function choices(p: Profile, now = Date.now()): Action[] {
   const stage = snapshot(p).stage;
   if (stage === '练习') return ['HINT', 'FORGOT', 'ALONE'];
   if (stage === '收尾' || closeDue(p, now) || p.fatigue) return ['CHANGE', 'FINISH'];
-  return stage === '反馈' ? ['SIMILAR', 'WHY', 'NEXT'] : ['EXAMPLE', 'CHANGE', 'TRY'];
+  if (stage !== '反馈') return ['EXAMPLE', 'CHANGE', 'TRY'];
+  const latest = p.history.find((h) => h.id === snapshot(p).record);
+  return latest?.marks.includes('正确') ? ['SIMILAR', 'NEXT'] : ['SIMILAR', 'WHY', 'NEXT'];
 }
 export function dispatch(
   p: Profile,
