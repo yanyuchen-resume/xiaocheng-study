@@ -14,7 +14,8 @@
 - PASS Chromium 共 50 项不同用例。[第一组 26 项](evidence/word/first.log)含扩展的 Android 打包路径和模拟导出测试，[第二组 23 项](evidence/word/remaining.log)含原两项 Word 场景。随后[Word 三项](evidence/word/word.log)重跑这两项并新增模拟授权，验证摘录发送前没有请求，发送数据不含另一段或批注。
 - PASS [离线实样与历史档案升级](evidence/word/smoke.log)。本地 Chromium 读取 python-docx 生成的中文文档、[Apache POI 的 Word 97 样本](https://github.com/apache/poi/blob/trunk/test-data/document/simple.doc)和一份本地 DOCX。私有样本未入库。[390 像素阅读器截图](evidence/word/reader.png)仅使用合成资料。
 - PASS 在更新前的线上预览 5 用手机 Chrome 现有 DeepSeek 会话执行一次「准备考试 → 同意发送，请 AI 帮我整理」。示例请求用 20 分钟复习供求关系，deepseek-flash 返回市场均衡主题和可编辑目标。未确认入档。未发送学习资料或历史。该结论只覆盖这一次目标整理，未读取密钥或核算实际账单。
-- NOT_RUN 手机系统选择 Word 文件、Android APK 真机安装与分享、真实模型读取 Word 摘录、长时教学及学习效果。
+- PASS 后续在荣耀 500 Pro Chrome 使用线上构建 b3f9a63，从系统选择器导入原创 DOCX，正文分为试题和参考答案两段。下载快捷入口显示空目录时，从手机存储进入 Download 可以选中。经授权用第一段发起一次 deepseek-flash 快速答疑，未开启连续教学。期初资产 1 万、负债 4 千、借入 2 千，返回资产 1.2 万、负债 6 千、权益 6 千，等式及原因正确。举例用了短期借款，题目未指定期限，科目需另行核对。测试学科 1 轮问答、0 次交卷，已按授权清理。未抓包，实际费用未知。真机界面摘录仅留在本机。
+- NOT_RUN Android APK 真机安装与分享、长时教学及学习效果。
 
 ---
 
