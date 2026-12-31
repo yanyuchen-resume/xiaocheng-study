@@ -39,7 +39,7 @@ test('确认学习计划并从历史恢复', async ({ page: p }) => {
   await p.getByText('安排今天的学习').click();
   await p.locator('[type=time]').first().fill('09:00');
   await p.locator('[type=time]').last().fill('10:00');
-  await p.locator('select').selectOption({ index: 1 });
+  await p.getByLabel('想学哪门课').selectOption({ index: 1 });
   await p.getByText('给出建议').click();
   await p.getByText('确认安排').click();
   await expect(p.getByText('取消计划')).toBeVisible();

@@ -1,0 +1,22 @@
+
+> e2e
+> playwright test e2e/schedule.spec.ts e2e/ux.spec.ts --timeout 35000
+
+[WebServer] (node:26030) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:26044) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 7 tests using 1 worker
+
+(node:26067) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 e2e/schedule.spec.ts:2:1 › 导入预览、重载和重复迁移 (1.3s)
+  ✓  2 e2e/schedule.spec.ts:23:1 › 确认学习计划并从历史恢复 (4.1s)
+  ✓  3 e2e/ux.spec.ts:9:1 › 首次使用 · 设学期、排课、考试、资料、复习、错题、恢复和计划 (6.7s)
+  ✓  4 e2e/ux.spec.ts:78:1 › 模型只返回建议，拒绝额外字段，未经确认不改目标范围 (3.1s)
+  ✓  5 e2e/ux.spec.ts:113:1 › 分段 SSE · 读旧消息不被拉回，取消后没有半条历史 (2.4s)
+  ✓  6 e2e/ux.spec.ts:169:3 › 备考、事项与学期面板适应放大字体 320 (848ms)
+  ✓  7 e2e/ux.spec.ts:169:3 › 备考、事项与学期面板适应放大字体 1280 (896ms)
+
+  7 passed (22.1s)

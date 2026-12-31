@@ -64,7 +64,7 @@ test('首次使用 · 设学期、排课、考试、资料、复习、错题、�
   await click(p, '安排今天的学习');
   await p.locator('[type=time]').first().fill('09:00');
   await p.locator('[type=time]').last().fill('11:00');
-  await p.locator('select').selectOption({ index: 1 });
+  await p.getByLabel('想学哪门课').selectOption({ index: 1 });
   await click(p, '给出建议');
   await click(p, '确认安排');
   await expect(p.locator('.suggestion')).toContainText('30 分钟');

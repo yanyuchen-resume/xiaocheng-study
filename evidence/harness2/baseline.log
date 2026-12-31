@@ -1,0 +1,124 @@
+
+> test
+> vitest run tests
+
+
+ RUN  v4.1.12 /root/workspace/xiaocheng-study
+
+
+ Test Files  9 passed (9)
+      Tests  54 passed (54)
+   Start at  10:44:19
+   Duration  1.27s (transform 1.13s, setup 0ms, import 3.02s, tests 280ms, environment 3ms)
+
+
+> build
+> vue-tsc --noEmit && vite build && node build-sw.mjs
+
+vite v7.3.8 building client environment for production...
+transforming...
+node_modules/zod/v4/core/regexes.js (74:0): A comment
+
+"/** Anchors a pattern source. The interpolation lives here rather than at the call site because
+ * esbuild will not drop a `@__PURE__` call whose own argument interpolates a variable, but it
+ * will drop `anchor(dateSource)`. Keeping it inline pinned `date` into every bundle. */"
+
+in "node_modules/zod/v4/core/regexes.js" contains an annotation that Rollup cannot interpret due to the position of the comment. The comment will be removed to avoid issues.
+node_modules/zod/v4/core/util.js (400:0): A comment
+
+"// Wrapped in a `@__PURE__` IIFE: esbuild never tree-shakes a top-level initializer that contains a member access on `Number`, so the bare object literal survived into every bundle."
+
+in "node_modules/zod/v4/core/util.js" contains an annotation that Rollup cannot interpret due to the position of the comment. The comment will be removed to avoid issues.
+✓ 156 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                              1.26 kB │ gzip:   0.66 kB
+dist/assets/pdf.worker.min-CIqJB0yW.mjs  1,271.92 kB
+dist/assets/index-BDm4j7Rg.css              56.89 kB │ gzip:  12.10 kB
+dist/assets/index-7a2bzI4h.js              339.43 kB │ gzip: 120.86 kB
+dist/assets/pdf-CSBJaSV9.js                450.84 kB │ gzip: 135.42 kB
+✓ built in 2.65s
+
+> e2e
+> playwright test --timeout 35000
+
+[WebServer] (node:23939) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:23982) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 41 tests using 1 worker
+
+(node:24004) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 e2e/android.spec.ts:2:1 › Android 打包路径用模拟端口导出 ICS、原件和备份并恢复 (6.5s)
+  ✓   2 e2e/assessment.spec.ts:6:3 › 经济数学 交卷前隐藏解析，刷新保留声明 (3.6s)
+  ✓   3 e2e/assessment.spec.ts:6:3 › 政治经济学 交卷前隐藏解析，刷新保留声明 (3.6s)
+  ✓   4 e2e/byok.spec.ts:31:3 › 首次引导与官方步骤，跳过后可从设置重入 360 (1.7s)
+  ✓   5 e2e/byok.spec.ts:31:3 › 首次引导与官方步骤，跳过后可从设置重入 1280 (1.8s)
+  ✓   6 e2e/byok.spec.ts:65:1 › 跨年过期活动停止推荐，核验过期不展示免费标价 (287ms)
+  ✓   7 e2e/byok.spec.ts:74:1 › 四家 P0 仅按授权请求，失败保留旧连接，跨模型不改档案，刷新锁定 (6.2s)
+  ✓   8 e2e/byok.spec.ts:187:1 › 取消和更改地址不会保存或串用旧凭据 (507ms)
+  ✓   9 e2e/byok.spec.ts:211:3 › 已有档案在设置直接查看大学生权益并返回 320 (792ms)
+  ✓  10 e2e/byok.spec.ts:211:3 › 已有档案在设置直接查看大学生权益并返回 390 (986ms)
+  ✓  11 e2e/byok.spec.ts:211:3 › 已有档案在设置直接查看大学生权益并返回 1280 (764ms)
+  ✓  12 e2e/byok.spec.ts:246:1 › 学生页只强调有效的抵扣金，未确认的七家可展开 (395ms)
+  ✓  13 e2e/byok.spec.ts:264:1 › 学生权益过复核期无领取链接 (230ms)
+  ✓  14 e2e/context.spec.ts:2:1 › 重新进入后按次授权连续教学与教材，停止无需网络 (5.3s)
+  ✓  15 e2e/delivery.spec.ts:3:1 › 生产离线启动，TXT 和普通备份跨上下文恢复 (6.5s)
+  ✓  16 e2e/delivery.spec.ts:56:1 › Chromium 安装条件和静态缓存 (253ms)
+  ✓  17 e2e/delivery.spec.ts:74:1 › 仅清理测试上下文，确认词错误保留原件 (2.4s)
+  ✓  18 e2e/delivery.spec.ts:108:1 › 缓存更新提示不打断正在进行的测试 (2.5s)
+  ✓  19 e2e/icons.spec.ts:3:1 › 图标离线可用，品牌色、裁切安全区与单色透明层正确 (359ms)
+  ✓  20 e2e/library.spec.ts:2:1 › Markdown 持久化、跨章、笔记、不执行标签 (3.4s)
+  ✓  21 e2e/library.spec.ts:28:1 › 真实文本 PDF 及空白 PDF (2.2s)
+  ✓  22 e2e/library.spec.ts:51:1 › 原版 PDF 渲染图形、翻页、搜索、笔记及重开 (4.7s)
+  ✓  23 e2e/library.spec.ts:105:1 › 未保存的笔记能取消翻页，保存后才反馈成功 (2.0s)
+Chromium synthetic DOM clicks, milliseconds {"origin":27,"before":161.78268432617188,"after":161.78268432617188,"sameTrack":true,"supported":true,"long":[],"latency":[6.299999952316284,17,17,16.699999809265137,16.40000009536743,18.100000143051147,16.600000143051147,16.700000047683716,16.200000047683716,16.700000047683716,16.799999952316284,16.59999990463257,16.600000143051147,12.199999809265137],"gaps":[16.69999999999999,16.69999999999999,16.600000000000023,16.69999999999999,16.69999999999999,16.600000000000023,16.69999999999999,16.599999999999966,16.80000000000001,16.5,16.80000000000001,16.600000000000023,16.699999999999932,16.600000000000023,16.700000000000045,16.600000000000023,16.799999999999955,16.600000000000023,16.699999999999932,16.600000000000023,16.700000000000045,16.600000000000023,16.799999999999955,16.600000000000023,16.699999999999932,16.700000000000045,16.600000000000023,16.699999999999932,16.600000000000023,16.700000000000045,16.699999999999932,16.600000000000023,16.700000000000045,16.699999999999932,16.700000000000045,16.600000000000023,16.699999999999932,16.700000000000045,16.600000000000023,16.699999999999932,16.600000000000136,16.699999999999818,16.600000000000136,16.700000000000045,16.699999999999818,16.700000000000045,16.600000000000136,16.699999999999818,16.600000000000136,16.700000000000045,16.699999999999818,16.600000000000136,16.700000000000045,16.699999999999818,16.700000000000045,16.600000000000136,16.699999999999818,16.700000000000045,16.600000000000136,16.699999999999818,16.600000000000136,16.700000000000045,16.59999999999991,16.799999999999955,16.600000000000136,16.699999999999818,16.600000000000136,16.700000000000045,16.699999999999818,16.600000000000136,16.700000000000045],"fps":60,"over33ms":0}
+  ✓  24 e2e/motion.spec.ts:7:1 › 中断滑动、连续切换与实际帧间隔采样 (1.7s)
+  ✓  25 e2e/motion.spec.ts:62:1 › 动效偏好保留、系统优先、回到书架恢复滚动 (617ms)
+  ✓  26 e2e/motion.spec.ts:81:1 › 底部表单防误关、返回焦点、桌面居中、返回事件 (1.4s)
+  ✓  27 e2e/schedule.spec.ts:2:1 › 导入预览、重载和重复迁移 (1.2s)
+  ✘  28 e2e/schedule.spec.ts:23:1 › 确认学习计划并从历史恢复 (1.2s)
+(node:25398) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  29 e2e/teach.spec.ts:2:1 › 独立考试重载保持、不显示答案、提交后证据 (3.7s)
+  ✓  30 e2e/teach.spec.ts:24:1 › 兼容接口协议夹具与最小上下文 (3.5s)
+  ✓  31 e2e/teach.spec.ts:52:1 › 独立考试隔离已打开的另一窗口，停止后不得续题 (2.7s)
+  ✓  32 e2e/teach.spec.ts:89:1 › 教材按次授权，练习冻结评分且不作独立证据 (4.9s)
+  ✓  33 e2e/ui.spec.ts:2:1 › 学科和主题跨刷新 (575ms)
+  ✓  34 e2e/ui.spec.ts:20:3 › 四页视觉 390 (1.4s)
+  ✓  35 e2e/ui.spec.ts:20:3 › 四页视觉 1280 (1.3s)
+  ✓  36 e2e/ui.spec.ts:31:1 › 窄屏导航、系统外观与横向溢出 (1.3s)
+  ✓  37 e2e/ux.spec.ts:9:1 › 首次使用 · 设学期、排课、考试、资料、复习、错题、恢复和计划 (5.2s)
+  ✓  38 e2e/ux.spec.ts:78:1 › 模型只返回建议，拒绝额外字段，未经确认不改目标范围 (1.3s)
+  ✓  39 e2e/ux.spec.ts:113:1 › 分段 SSE · 读旧消息不被拉回，取消后没有半条历史 (2.4s)
+  ✓  40 e2e/ux.spec.ts:169:3 › 备考、事项与学期面板适应放大字体 320 (865ms)
+  ✓  41 e2e/ux.spec.ts:169:3 › 备考、事项与学期面板适应放大字体 1280 (868ms)
+
+
+  1) e2e/schedule.spec.ts:23:1 › 确认学习计划并从历史恢复 ──────────────────────────────────────────────────────
+
+    Error: locator.selectOption: Error: strict mode violation: locator('select') resolved to 3 elements:
+        1) <select aria-label="资料类型" class="select compact">…</select> aka getByLabel('资料类型')
+        2) <select value="长期学习" class="select">…</select> aka getByLabel('模式 期末应试长期学习快速答疑')
+        3) <select required="" class="select">…</select> aka getByLabel('想学哪门课 选择学科会计学原理 · 资产负债与权益变动')
+
+    Call log:
+      - waiting for locator('select')
+
+
+      40 |   await p.locator('[type=time]').first().fill('09:00');
+      41 |   await p.locator('[type=time]').last().fill('10:00');
+    > 42 |   await p.locator('select').selectOption({ index: 1 });
+         |                             ^
+      43 |   await p.getByText('给出建议').click();
+      44 |   await p.getByText('确认安排').click();
+      45 |   await expect(p.getByText('取消计划')).toBeVisible();
+        at /root/workspace/xiaocheng-study/e2e/schedule.spec.ts:42:29
+
+    Error Context: test-results/schedule-确认学习计划并从历史恢复/error-context.md
+
+  1 failed
+    e2e/schedule.spec.ts:23:1 › 确认学习计划并从历史恢复 ───────────────────────────────────────────────────────
+  40 passed (1.6m)
