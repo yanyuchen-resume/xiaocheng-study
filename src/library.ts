@@ -26,7 +26,31 @@ export async function openPdf(data: Blob, textOnly = false) {
     disableFontFace: textOnly,
   });
 }
+export const isWord = (title: string) => /\.docx?$/i.test(title);
+export const wordHelp = '请用 Word 或 WPS 打开原件，另存为未加密的 .docx 或 PDF 后再导入。';
+export const wordLimit = 'Word 正文太大或结构太复杂，请拆成几个文件再导入。';
+
+async function extractWord(file: Blob, legacy: boolean) {
+  const worker = new Worker(new URL('./word.worker.ts', import.meta.url), { type: 'module' });
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await new Promise<string[]>((resolve, reject) => {
+      timeout = setTimeout(() => reject(Error(wordLimit)), 20000);
+      worker.onerror = () => reject(Error(wordHelp));
+      worker.onmessage = ({ data }) => {
+        if (data.pages) resolve(data.pages);
+        else reject(Error(data.error === 'limit' ? wordLimit : wordHelp));
+      };
+      worker.postMessage({ file, legacy });
+    });
+  } finally {
+    clearTimeout(timeout);
+    worker.terminate();
+  }
+}
+
 export async function extract(title: string, data: Blob) {
+  if (isWord(title)) return extractWord(data, /\.doc$/i.test(title));
   if (/\.pdf$/i.test(title)) {
     const task = await openPdf(data, true);
     try {

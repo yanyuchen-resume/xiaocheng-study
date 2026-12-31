@@ -1,6 +1,6 @@
 # 小城 Study 开发者手册与面试练习
 
-第 1–10 节介绍预览 4 留下的基础，第 11–19 节说明预览 5 的教学扩展和变化。先在空白浏览器档案中走一遍 [新手路径](UX_GUIDELINES.md)，再按下文找源码。L1 可以向同学复述，L2 解释决策，L3 适合打开编辑器逐行追踪。标记描述实现范围，运行结论看 [报告](REPORT.md)。
+第 1–10 节介绍预览 4 留下的基础，第 11–19 节说明预览 5 的教学扩展和变化，第 20 节说明预览 6 的 Word 导入。先在空白浏览器档案中走一遍 [新手路径](UX_GUIDELINES.md)，再按下文找源码。L1 可以向同学复述，L2 解释决策，L3 适合打开编辑器逐行追踪。标记描述实现范围，运行结论看 [报告](REPORT.md)。
 
 ## 1. 学习入口与真实能力 · 已实现
 
@@ -211,3 +211,15 @@
 **L3** [arithmetic.ts](src/arithmetic.ts) 的 atom、product、sum 按优先级解析，不调用 eval。calculate 返回整数分子和分母，rounded 用整数运算四舍五入。[lab.ts](src/lab.ts) 的 interest 最后一次取整，curve 同时计算成本与导数。[Lab.vue](src/Lab.vue) 根据知识点选择固定组件，滑动后清空旧答案。见 tests/blocks.test.ts 和 tests/assessment.test.ts。
 
 **面试追问** 能否判断两个任意函数恒等？目前只能对有限的数值表达式求值。超出语法的表达式应提示改写，不能因为试几个点一样就宣称恒等。
+
+## 20. Word 本地导入 · 正文已实现，版式未实现
+
+**L1** 老师发来的 Word 复习资料可以直接放进书架。原件留在本机，软件另外整理一份文字供搜索和摘录。需要看图或核对公式时取回原件。
+
+**L2** Word 的页码可能随字体和纸张设置变化。按段定位可以复用已有的阅读、试卷分析和笔记功能。把解析放在独立 Worker 中，避免长文解析阻塞页面。手机内存有限，所以限制大小、解压量、正文长度和运行时间。
+
+**L3** [Library.vue](src/Library.vue) 先通过 change 写入原始 Blob。随后 [library.ts](src/library.ts) 的 extractWord 启动 [word.worker.ts](src/word.worker.ts)，完成或超时都终止 Worker。[word.ts](src/word.ts) 对 DOCX 只解压主文档 XML，按命名空间解析正文、标题和简单表格。旧 DOC 按 [MS-DOC 正文读取算法](https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-doc/01d5d8c4-cf9c-4ef9-80fd-439e763cfe01)读取 WordDocument 与对应 Table 的片段位置。成功后 index 将分段数组与状态一起提交。加密、损坏或超限的文件不能标为已索引。备份仍保存原件和已生成的文本索引。
+
+**验证** tests/word.test.ts 核对跨样式文字、表格、试卷分值、域指令、无文字与异常输入。e2e/word.spec.ts 断网导入，在独立浏览器档案恢复并逐字节核对原件。
+
+**面试追问** Worker 能保证文件绝对安全吗？它把计算移出主线程，仍要限制资源消耗。这里不执行宏、不加载外链、不把文档当 HTML 渲染。提取结果仍可能含隐私信息或误导性的文本，发给模型前要核对摘录。

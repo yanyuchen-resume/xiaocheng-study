@@ -25,6 +25,8 @@ test('Android HTTPS、收紧权限、只允许打包入口和定向端口', () =
     /addJavascriptInterface|SslErrorHandler|Log\.|printStackTrace|\.endsWith\("\.yycos/,
   );
   for (const rule of [
+    'application/msword',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
     'ACTION_CREATE_DOCUMENT',
     'ACTION_SEND',
     'FLAG_GRANT_READ_URI_PERMISSION',
@@ -32,7 +34,7 @@ test('Android HTTPS、收紧权限、只允许打包入口和定向端口', () =
   ])
     expect(b).toContain(rule);
 });
-test.each(['课程.ics', '小城.study', '原件.pdf', '笔记.md', '课件.txt'])(
+test.each(['课程.ics', '小城.study', '原件.pdf', '笔记.md', '课件.txt', '资料.docx', '练习.doc'])(
   '模拟 Android 分块保存 %s，逐字节一致',
   async (name) => {
     const { port1, port2 } = new MessageChannel();

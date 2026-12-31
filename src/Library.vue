@@ -4,7 +4,7 @@ import FilePicker from './FilePicker.vue';
 import { download } from './android';
 import { computed, ref, watch } from 'vue';
 import { change, state as s, file } from './store';
-import { extract, indexKey, type Book } from './library';
+import { extract, indexKey, isWord, wordHelp, wordLimit, type Book } from './library';
 import { uuid } from './model';
 import PdfPage from './PdfPage.vue';
 import Modal from './Modal.vue';
@@ -66,8 +66,13 @@ async function importBook(e: Event) {
   if (!f) return;
   input.value = '';
   status.value = '已选择 ' + f.name;
-  if (!/\.(txt|md|markdown|pdf)$/i.test(f.name) || !f.size || f.size > 100 * 1024 * 1024) {
-    status.value += ' · 仅支持非空 PDF、UTF-8 TXT/Markdown，单份最多 100 MiB';
+  if (!isWord(f.name) && !/\.(txt|md|markdown|pdf)$/i.test(f.name)) {
+    status.value += ' · 支持 Word（.docx、.doc）、PDF、TXT 和 Markdown';
+    return;
+  }
+  const max = /\.doc$/i.test(f.name) ? 32 : 100;
+  if (!f.size || f.size > max * 1024 * 1024) {
+    status.value += f.size ? ' · 请拆分文件，单份最多 ' + max + ' MiB' : ' · 文件是空的，请重新选择';
     return;
   }
   const b: Book = {
@@ -118,9 +123,11 @@ async function index(b: Book) {
       new Map([[indexKey(b.id), new Blob([JSON.stringify(pages)])]]),
     );
     status.value = ok ? '可搜索正文，尚未发送给 AI' : '索引写入失败，可重试';
-  } catch {
+  } catch (error) {
     await update(b.id, (x) => (x.status = '无法解析'));
-    status.value = '解析失败，请检查格式、编码或 PDF 密码';
+    status.value = isWord(b.title)
+      ? '原件已保留。' + (error instanceof Error && error.message === wordLimit ? wordLimit : wordHelp)
+      : '解析失败，请检查格式、编码或 PDF 密码';
   } finally {
     busy.value = false;
   }
@@ -220,8 +227,8 @@ function cite(b: Book) {
   <FilePicker
     ref="chooser"
     label="导入资料"
-    hint="PDF、TXT、Markdown · 保存在本机"
-    accept=".pdf,.txt,.md,.markdown"
+    hint="Word、PDF、TXT、Markdown · 保存在本机"
+    accept=".docx,.doc,.pdf,.txt,.md,.markdown,application/pdf,text/plain,text/markdown,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
     :disabled="busy"
     @pick="importBook"
   />
@@ -234,7 +241,9 @@ function cite(b: Book) {
         · 第 {{ b.pos + 1 }} / {{ b.chapters.length }} {{ /\.pdf$/i.test(b.title) ? '页' : '段' }}
       </template>
     </small>
-    <small v-if="b.status === '无法解析'">请核对文件格式、文字编码或 PDF 密码，再重试。</small>
+    <small v-if="b.status === '无法解析'">
+      {{ isWord(b.title) ? wordHelp : '请核对文件格式、文字编码或 PDF 密码，再重试。' }}
+    </small>
     <div class="line">
       <small>
         {{ b.kind }} · 本地原件 · {{ b.status }}
@@ -287,6 +296,9 @@ function cite(b: Book) {
       </template>
       <small v-else>无正文索引，仅查看原件。</small>
     </div>
+    <small v-if="isWord(current.title)">
+      Word 按正文分段，图片、公式和表格排版请核对原件。引用前请检查文字。
+    </small>
     <select
       v-if="count"
       class="select"
@@ -300,7 +312,7 @@ function cite(b: Book) {
     </select>
     <div class="line" v-if="pages.length">
       <input class="input" aria-label="查找正文" placeholder="查找正文" v-model="term" />
-      <small v-if="term">{{ matches.length }} 处匹配页</small>
+      <small v-if="term">{{ matches.length }} {{ isWord(current.title) ? '段匹配' : '处匹配页' }}</small>
       <button class="chip" v-for="i in matches.slice(0, 30)" @click="navigate(i)">
         {{ i + 1 }}
       </button>
@@ -339,7 +351,9 @@ function cite(b: Book) {
       </button>
       <small v-if="saved" class="saved" role="status">✓ 已保存在本机</small>
       <div v-for="n in current.notes" class="line">
-        <button class="chip" @click="navigate(n.page)">第 {{ n.page + 1 }} 页</button>
+        <button class="chip" @click="navigate(n.page)">
+          第 {{ n.page + 1 }} {{ /\.pdf$/i.test(current.title) ? '页' : '段' }}
+        </button>
         <mark>{{ n.quote }}</mark>
         <span>{{ n.text }}</span>
         <button

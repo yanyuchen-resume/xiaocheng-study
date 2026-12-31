@@ -1,0 +1,4 @@
+PASS ./assets/index-NVMiinyj.js http://127.0.0.1:4196/ docx offline import, indexed text, no POST, no external request or page error
+PASS ./assets/index-NVMiinyj.js http://127.0.0.1:4196/ doc offline import, indexed text, no POST, no external request or page error
+PASS ./assets/index-NVMiinyj.js http://127.0.0.1:4196/ private DOCX local only offline import, indexed text, no POST, no external request or page error
+PASS v1 to v2 same-origin upgrade, pending paper, original response, L3, book content and IDs

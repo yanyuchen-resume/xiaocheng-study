@@ -1,3 +1,23 @@
+# 小城 Study · 0.1.0-preview.6 · Word 资料导入
+
+2026-12-31，基线 9d3c8db。原有资料选择器和文件校验只允许 PDF 与文本，解析器也没有 Word 分支。现在可在任意学科选择教材、课件、考试范围或题库后导入 DOCX 和常见 Word 97–2003 DOC。支持正文检索、划线笔记、引用至提问、阅读位置恢复与取回原件。可见题号行沿用已有往卷分析。处理细节见[开发手册第 20 节](DEVELOPER_HANDBOOK.md)。
+
+## 限制
+
+- 原件和索引沿用本机档案格式，无数据库升级。导入时不调用模型。备份和取回原件会包含原文件内所有信息，分享前自行检查。只在用户核对并授权后发送摘录。
+- 仅按正文分段，简单表格按行与单元格提取。复杂排版、自动编号、批注、修订、图片和公式不保证还原。没有 OCR、宏执行或外链下载。加密、早期 DOC、伪装为 DOC 的网页和 RTF 请用 Word/WPS 另存为无密码 DOCX 或 PDF。
+- DOCX 最多 100 MiB，主 XML 及其压缩数据各限 24 MiB。DOC 限 32 MiB。两者正文均限约 419 万 UTF-16 单元，最多 1 万段，解析超时 20 秒。损坏或无法处理时可取回已存原件，不提供虚构正文。
+
+## 验证
+
+- PASS [77 项单元测试、生产构建、Android 验签与依赖审计](evidence/word/regression.log)。预览 6 与 5 证书一致，仅有联网权限，18 个内置资源与网页构建逐字节一致。首次浏览器回归运行到 25 项后进程退出 143，保留日志并分组重跑。
+- PASS Chromium 共 50 项不同用例。[第一组 26 项](evidence/word/first.log)含扩展的 Android 打包路径和模拟导出测试，[第二组 23 项](evidence/word/remaining.log)含原两项 Word 场景。随后[Word 三项](evidence/word/word.log)重跑这两项并新增模拟授权，验证摘录发送前没有请求，发送数据不含另一段或批注。
+- PASS [离线实样与历史档案升级](evidence/word/smoke.log)。本地 Chromium 读取 python-docx 生成的中文文档、[Apache POI 的 Word 97 样本](https://github.com/apache/poi/blob/trunk/test-data/document/simple.doc)和一份本地 DOCX。私有样本未入库。[390 像素阅读器截图](evidence/word/reader.png)仅使用合成资料。
+- PASS 在更新前的线上预览 5 用手机 Chrome 现有 DeepSeek 会话执行一次「准备考试 → 同意发送，请 AI 帮我整理」。示例请求用 20 分钟复习供求关系，deepseek-flash 返回市场均衡主题和可编辑目标。未确认入档。未发送学习资料或历史。该结论只覆盖这一次目标整理，未读取密钥或核算实际账单。
+- NOT_RUN 手机系统选择 Word 文件、Android APK 真机安装与分享、真实模型读取 Word 摘录、长时教学及学习效果。
+
+---
+
 # 小城 Study · Learning Harness 2.0 教学升级
 
 2026-12-31，基线 2598293，Android 0.1.0-preview.5，网页同一份构建。建议小范围试用，暂缓标为 v0.2.0-alpha。真实学生、真实模型和真机验证仍待完成。

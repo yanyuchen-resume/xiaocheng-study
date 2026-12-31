@@ -62,6 +62,8 @@ final class ExportPort extends WebMessagePort.WebMessageCallback {
         String lower=name.toLowerCase(Locale.ROOT);
         if(lower.endsWith(".study"))return "application/octet-stream";
         if(lower.endsWith(".ics"))return "text/calendar";
+        if(lower.endsWith(".docx"))return "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+        if(lower.endsWith(".doc"))return "application/msword";
         if(lower.endsWith(".pdf"))return "application/pdf";
         if(lower.endsWith(".txt"))return "text/plain";
         if(lower.endsWith(".md")||lower.endsWith(".markdown"))return "text/markdown";

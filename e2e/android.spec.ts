@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { docxSample } from '../tests/word-fixtures';
 test('Android 打包路径用模拟端口导出 ICS、原件和备份并恢复', async ({ page: p }) => {
   const root = 'https://kecheng.yycos.com.cn/__study_bundle/';
   await p.context().route(/^https:/, async (route) => {
@@ -53,6 +54,14 @@ test('Android 打包路径用模拟端口导出 ICS、原件和备份并恢复',
   await p.getByText('阅读', { exact: true }).waitFor();
   await p.getByText('取回原件').click();
   expect((await saved('.txt')).equals(raw)).toBe(true);
+  const word = docxSample();
+  await p
+    .getByLabel('导入资料')
+    .setInputFiles({ name: '复习.docx', mimeType: 'application/octet-stream', buffer: word });
+  const card = p.locator('.panel').filter({ hasText: '复习.docx' });
+  await card.getByText('阅读', { exact: true }).waitFor();
+  await card.getByText('取回原件').click();
+  expect((await saved('.docx')).equals(word)).toBe(true);
   await p.click('#nav-settings');
   await p.getByText('备份与恢复').click();
   await p.getByText('下载本地备份').click();
@@ -66,6 +75,9 @@ test('Android 打包路径用模拟端口导出 ICS、原件和备份并恢复',
   ]);
   await p.click('#nav-study');
   await p.getByText('经济数学').click();
-  await p.getByText('阅读', { exact: true }).click();
+  await p.locator('.panel').filter({ hasText: '课件.txt' }).getByText('阅读', { exact: true }).click();
   await expect(p.locator('article')).toContainText('微积分资料');
+  await p.getByText('关闭', { exact: true }).click();
+  await card.getByText('阅读', { exact: true }).click();
+  await expect(p.locator('article')).toContainText('市场均衡价格');
 });
