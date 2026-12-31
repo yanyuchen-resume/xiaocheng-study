@@ -1,0 +1,12 @@
+
+> test
+> vitest run tests
+
+
+ RUN  v4.1.12 /root/workspace/xiaocheng-study
+
+
+ Test Files  14 passed (14)
+      Tests  77 passed (77)
+   Start at  15:45:18
+   Duration  2.15s (transform 2.11s, setup 0ms, import 7.10s, tests 813ms, environment 5ms)

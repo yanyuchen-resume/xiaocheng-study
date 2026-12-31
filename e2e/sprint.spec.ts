@@ -6,6 +6,7 @@ async function enter(p: Page) {
   await p.getByText('跳过，先用本地功能').click();
   await p.click('#nav-study');
   await p.getByText('会计学原理', { exact: true }).click();
+  await p.getByRole('button', { name: '任务', exact: true }).click();
 }
 const click = (p: Page, text: string) => p.getByText(text, { exact: true }).click();
 test('考前一页纸离线回忆与导出，诊断不能提升独立证据', async ({ page: p }) => {
@@ -39,6 +40,7 @@ test('考前一页纸离线回忆与导出，诊断不能提升独立证据', as
   await p.reload();
   await p.click('#nav-study');
   await p.getByRole('button', { name: '会计学原理 专业核心' }).click();
+  await p.getByRole('button', { name: '任务', exact: true }).click();
   await click(p, '考前一页纸');
   await expect(dialog).toContainText('参考结果 8000');
 });
@@ -105,6 +107,7 @@ test('模拟模型复述拒绝授级，用户明确同意才传输', async ({ pa
   await p.getByText(/已保存配置/).waitFor();
   await p.click('#nav-study');
   await p.getByRole('button', { name: '会计学原理 专业核心' }).click();
+  await p.getByRole('button', { name: '任务', exact: true }).click();
   await click(p, '刷题练习');
   await click(p, '确认，开始学习');
   await click(p, '用自己的话讲一遍');
@@ -143,6 +146,7 @@ test('讲解安全显示公式与表格，原始资料可回跳', async ({ page:
   await p.getByText(/已保存配置/).waitFor();
   await p.click('#nav-study');
   await p.getByRole('button', { name: '会计学原理 专业核心' }).click();
+  await p.getByRole('button', { name: '任务', exact: true }).click();
   await p.getByLabel('导入资料').setInputFiles({
     name: '教材.md',
     mimeType: 'text/plain',
@@ -150,7 +154,9 @@ test('讲解安全显示公式与表格，原始资料可回跳', async ({ page:
   });
   await click(p, '刷题练习');
   await click(p, '确认，开始学习');
+  await p.getByRole('button', { name: '去聊天', exact: true }).click();
   await p.getByLabel('提问', { exact: true }).fill('资产负债');
+  await p.getByRole('button', { name: '确认发送内容', exact: true }).click();
   await click(p, '从本学科查教材');
   await p.getByText(/已找到相关原文/).waitFor();
   await p.getByLabel(/同意本次/).check();

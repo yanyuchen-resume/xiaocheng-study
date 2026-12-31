@@ -10,6 +10,7 @@ test('生产离线启动，TXT 和普通备份跨上下文恢复', async ({ page
   await p.reload();
   await p.click('#nav-study');
   await p.getByText('会计学原理').click();
+  await p.getByRole('button', { name: '任务', exact: true }).click();
   await p
     .getByLabel('导入资料')
     .setInputFiles({ name: '真实.txt', mimeType: 'text/plain', buffer: Buffer.from('offline-body') });
@@ -49,6 +50,7 @@ test('生产离线启动，TXT 和普通备份跨上下文恢复', async ({ page
   ]);
   await other.click('#nav-study');
   await other.getByText('会计学原理').click();
+  await other.getByRole('button', { name: '任务', exact: true }).click();
   await other.getByText('阅读', { exact: true }).click();
   await expect(other.locator('article')).toContainText('offline-body');
   await other.close();
@@ -76,6 +78,7 @@ test('仅清理测试上下文，确认词错误保留原件', async ({ page: p 
   await p.getByText('跳过，先用本地功能').click();
   await p.click('#nav-study');
   await p.getByText('会计学原理').click();
+  await p.getByRole('button', { name: '任务', exact: true }).click();
   await p
     .getByLabel('导入资料')
     .setInputFiles({ name: 'fixture.txt', mimeType: 'text/plain', buffer: Buffer.from('fixture') });
@@ -111,6 +114,7 @@ test('缓存更新提示不打断正在进行的测试', async ({ page: p }) => 
   await p.waitForFunction(() => navigator.serviceWorker.controller);
   await p.click('#nav-study');
   await p.getByText('会计学原理').click();
+  await p.getByRole('button', { name: '任务', exact: true }).click();
   await p.getByText('学习详情与高级设置').click();
   await p.getByLabel('依据或调整理由').fill('自拟');
   await p.getByText('确认范围', { exact: true }).click();

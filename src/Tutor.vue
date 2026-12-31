@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import ChatRoom from './ChatRoom.vue';
+import Modal from './Modal.vue';
 import TeachingText from './TeachingText.vue';
 import Lab from './Lab.vue';
 import Retell from './Retell.vue';
@@ -48,11 +50,16 @@ import { topicFor } from './questions';
 import { identify, price } from './providers';
 import { chat, locked, secretIn, localActive } from './gateway';
 import type { Subject } from './model';
-const props = defineProps<{ sub: Subject; citation: string }>();
-const emit = defineEmits(['clear', 'connect', 'locate']);
+const props = defineProps<{ sub: Subject; citation: string; tasks: boolean; connecting: boolean }>();
+const emit = defineEmits(['clear', 'connect', 'locate', 'tasks', 'shelf']);
 const id = props.sub.id,
   base = fresh(id);
 const p = computed(() => s.value.profiles.find((x) => x.subject === id) || base);
+// A first question can be previewed without creating or changing a study profile.
+const quickStart = computed(() => !canTeach(p.value) && !p.value.focus && p.value.phase === '学习');
+const session = computed<Profile>(() => (quickStart.value ? { ...p.value, mode: '快速答疑' } : p.value));
+const reviewing = ref(false);
+const room = ref<InstanceType<typeof ChatRoom>>();
 const f = computed(() => focus(p.value));
 const supported = computed(() => topicFor(props.sub.name));
 const canAssess = computed(
@@ -110,7 +117,7 @@ async function search() {
 }
 function prepare(drill: boolean) {
   return buildContext({
-    p: p.value,
+    p: session.value,
     subject: id,
     name: props.sub.name,
     question: ask.value.trim(),
@@ -169,12 +176,15 @@ async function finishDrill(skip: boolean) {
       row.completed = Date.now();
       row.answer = text;
     })
-  )
+  ) {
     answer.value = '';
+    openChat();
+  }
 }
 function followUp(text: string) {
   allow.value = false;
   ask.value = text.slice(0, 4000);
+  if (openChat()) nextTick(() => room.value?.focus());
 }
 const recent = computed(() => p.value.history.at(-1));
 function update(fn: (v: Profile) => void) {
@@ -355,7 +365,6 @@ async function quick(action: Action) {
       (exercise ? '请给我一道新的基础练习。' : labels[action]),
   );
   requestedExercise.value = exercise ? ask.value : '';
-  nextTick(() => document.querySelector<HTMLTextAreaElement>('.desk .prompt')?.focus());
 }
 function stop() {
   req.value?.abort();
@@ -371,7 +380,7 @@ onUnmounted(() => req.value?.abort());
 async function send(drill = false) {
   if (requestedExercise.value && ask.value === requestedExercise.value) drill = true;
   const c = s.value.provider,
-    v = p.value,
+    v = session.value,
     question = ask.value.trim(),
     source = excerpt.value;
   if (stopping.value) {
@@ -385,13 +394,15 @@ async function send(drill = false) {
   if (waiting.value || !c || !question || !allow.value || req.value || s.value.paper || !canTeach(v))
     return;
   if (secretIn(question + source)) {
+    reviewing.value = false;
+    allow.value = false;
     error.value = '请勿发送 Key';
     return;
   }
+  const firstQuestion = quickStart.value;
+  reviewing.value = false;
   const current = v.mode === '快速答疑' ? '答疑' : f.value!.node;
-  follow = true;
   req.value = new AbortController();
-  nextTick(() => transcript.value?.scrollIntoView({ block: 'nearest' }));
   error.value = response.value = '';
   const signal = req.value.signal;
   try {
@@ -429,7 +440,10 @@ async function send(drill = false) {
     }
     if (
       await update((x) => {
+        if (firstQuestion && !x.focus && x.phase === '学习') x.mode = '快速答疑';
         if (
+          pendingDrill(x) ||
+          x.mode !== v.mode ||
           !canTeach(x) ||
           (closeDue(x) && v.phase === '学习') ||
           x.focus !== v.focus ||
@@ -458,6 +472,7 @@ async function send(drill = false) {
   } finally {
     response.value = '';
     req.value = undefined;
+    if (blocked.value) showDesk();
     allow.value = false;
   }
 }
@@ -471,9 +486,20 @@ const options = [
 const path = ref<Path>();
 const feedback = ref<HTMLElement>();
 defineExpose({
-  resume: (result = false) => jump(result && feedback.value ? feedback.value : desk.value),
+  openChat,
+  resume: (result = false) => {
+    if (
+      result ||
+      waiting.value ||
+      p.value.phase === '已停止' ||
+      (!connected.value && !visibleTurns.value.length)
+    ) {
+      showDesk(result && feedback.value ? feedback.value : desk.value);
+    } else openChat();
+  },
 });
-const records = ref<HTMLDetailsElement>(),
+const modes = ref<HTMLElement>(),
+  records = ref<HTMLDetailsElement>(),
   desk = ref<HTMLElement>(),
   advanced = ref<HTMLDetailsElement>();
 function jump(el?: HTMLElement) {
@@ -511,565 +537,612 @@ async function begin(value: Draft, ai: boolean, setup?: Setup) {
     allow.value = false;
     ask.value = chosen === '刷题练习' ? '围绕这个知识点出一道基础练习' : '请从一个简单的例子开始讲。';
     if (advanced.value) advanced.value.open = false;
-    jump(desk.value);
+    if (chosen === '系统学习' && connected.value) openChat();
+    else jump(desk.value);
   }
 }
 const connected = computed(
-  () => !!s.value.provider && (!identify(s.value.provider.base) || !locked(s.value.provider.base)),
+  () =>
+    !props.connecting &&
+    !!s.value.provider &&
+    (!identify(s.value.provider.base) || !locked(s.value.provider.base)),
 );
 const continuing = computed(() => canTeach(p.value) || !!waiting.value || p.value.phase === '已停止');
-const transcript = ref<HTMLElement>();
-let frame = 0;
-function scheduleTail() {
-  if (!frame)
-    frame = requestAnimationFrame(() => {
-      frame = 0;
-      tail();
-    });
-}
-onUnmounted(() => cancelAnimationFrame(frame));
-let follow = true;
-function tail() {
-  const el = transcript.value;
-  if (el && follow) el.scrollTop = el.scrollHeight;
-}
-function scrolled() {
-  const el = transcript.value;
-  if (el) follow = el.scrollHeight - el.scrollTop - el.clientHeight < 30;
-}
-watch([response, () => p.value.turns.length], scheduleTail, { flush: 'post' });
-onMounted(() => {
-  tail();
-  if (p.value.phase === '已停止' || waiting.value) jump(desk.value);
-});
-watch(
-  () => props.citation,
-  (text) => {
-    if (text && canTeach(p.value)) jump(desk.value);
-  },
+const blocked = computed(() => !!waiting.value || (!canTeach(p.value) && !quickStart.value));
+const visibleTurns = computed(() =>
+  p.value.turns.filter((t) => !t.drill || t.drill.completed).slice(-10),
 );
+function openChat() {
+  if (blocked.value) {
+    showDesk();
+    return false;
+  }
+  emit('tasks', false);
+  return true;
+}
+function showDesk(target = desk.value) {
+  if (req.value) return;
+  emit('tasks', true);
+  jump(target);
+}
+function showRecords() {
+  if (records.value) records.value.open = true;
+  showDesk(records.value);
+}
+function reviewQuestion() {
+  if (secretIn(ask.value + excerpt.value)) {
+    error.value = '请勿发送 Key';
+    return;
+  }
+  error.value = '';
+  reviewing.value = true;
+}
+function closeReview() {
+  reviewing.value = false;
+  allow.value = false;
+}
+onMounted(() => {
+  if (blocked.value) showDesk();
+});
+watch(blocked, (value) => {
+  if (value) {
+    closeReview();
+    if (!req.value) showDesk();
+  }
+});
 </script>
 <template>
-  <StudyStart
-    v-if="path"
-    :name="sub.name"
-    :profile="p"
-    :supported="supported"
-    :path="path"
-    @close="path = undefined"
-    @accept="begin"
-  />
-  <button v-if="continuing" class="action-row suggestion" @click="jump(desk)">
-    <span class="action-icon" v-html="ICONS.play" />
-    <span>
-      <strong>继续上次学习</strong>
-      <small>{{ waiting ? '还有一道练习没做完' : f?.node || p.mode }}</small>
-    </span>
-    <span v-html="ICONS.chevron" />
-  </button>
-  <template v-if="p.phase === '学习' && !waiting">
-    <div class="section-head"><h2 class="section-title">今天想怎么学？</h2></div>
-    <div class="study-options">
-      <button
-        class="action-row"
-        v-for="[name, desc, icon] in options"
-        :key="name"
-        :disabled="!!req"
-        @click="choose(name)"
-      >
-        <span class="action-icon" aria-hidden="true" v-html="ICONS[icon]" />
-        <span>
-          <strong>{{ name }}</strong>
-          <small>{{ desc }}</small>
-        </span>
-        <span aria-hidden="true" v-html="ICONS.chevron" />
-      </button>
-    </div>
-  </template>
-  <section ref="desk" tabindex="-1" class="desk">
-    <div class="section-head">
-      <h2 class="section-title">学习助手</h2>
-      <button class="chip" v-if="continuing && p.phase !== '已停止'" @click="stop">停止学习</button>
-    </div>
-    <div class="panel stack">
-      <small v-if="citation && !canTeach(p)" role="status">
-        摘录已留在这里。先选一种学习方式，发送前可以查看或移除。
+  <ChatRoom
+    v-show="!tasks"
+    :active="!tasks"
+    ref="room"
+    v-model="ask"
+    :subject="sub.name"
+    :connected="connected"
+    :busy="!!req"
+    :status="error"
+    :empty="!visibleTurns.length && !req"
+    :stopping="stopping"
+    :topic="p.mode !== '快速答疑' ? f?.node : undefined"
+    :attachment="excerpt.split('\n')[0]"
+    @tasks="showDesk(modes)"
+    @topic="showDesk()"
+    @materials="emit('tasks', true)"
+    @records="showRecords"
+    @review="reviewQuestion"
+    @back="emit('shelf')"
+    @connect="emit('connect')"
+    @stop="stop"
+    @cancel="req?.abort()"
+    @clear="
+      found = lookup = '';
+      emit('clear');
+    "
+  >
+    <article :key="a.id" v-for="a in visibleTurns">
+      <p class="bubble">{{ a.ask }}</p>
+      <small class="reply-label">
+        <span v-html="ICONS.spark" aria-hidden="true" />
+        {{ a.node }} · {{ a.drill ? '练习' : '讲解' }} · 模型反馈
       </small>
-      <div v-if="f && p.mode !== '快速答疑'" class="stack">
-        <strong>{{ f.node }}</strong>
-        <small>
-          {{ p.phase === '收尾' ? '今天学到这里就够了。' : p.phase === '已停止' ? '已暂停。' : '' }}
-          {{ meaning[level(p, f.node)] }}
-        </small>
-      </div>
-      <fieldset class="stack" v-if="canTeach(p) && p.mode === '期末应试' && !waiting" :disabled="!!req">
-        <SprintDesk
-          :p="p"
-          :now="now"
-          :signals="signals"
-          :open="showSheet"
-          @show="quick('SHEET')"
-          @close="showSheet = false"
-          @check="check"
-          @switch="changeTopic"
-          @skip="changeTopic()"
-        />
-      </fieldset>
-      <button
-        class="chip"
-        v-if="p.phase === '已停止'"
-        @click="
-          update((x) => {
-            if (closeDue(x)) delete x.sprint;
-            x.phase = '学习';
-            x.session = uid();
-          })
-        "
-      >
-        恢复学习
-      </button>
-      <div class="stack" v-else-if="waiting">
-        <small>AI 自拟练习 · {{ waiting.node }} · 仅作练习，不代表已学会</small>
-        <TeachingText :text="waiting.reply" plain />
-        <div class="line">
-          <button v-for="action in choices(p)" class="chip" @click="quick(action)">
-            {{ labels[action] }}
-          </button>
+      <TeachingText :text="a.reply" :plain="!!a.drill" />
+      <template v-if="a.drill">
+        <p>原答 · {{ a.drill.answer || '跳过' }}</p>
+        <div>
+          模型参考，需核对 ·
+          <TeachingText :text="a.drill.rubric" plain />
         </div>
-        <small role="status" v-if="helpText(p)">{{ helpText(p) }}</small>
-        <textarea v-model="answer" class="textarea" aria-label="练习作答" maxlength="4000" />
-        <div class="line">
-          <button class="chip active" :disabled="!answer.trim()" @click="finishDrill(false)">
-            提交并核对
-          </button>
-          <button class="chip" @click="finishDrill(true)">跳过</button>
-        </div>
-      </div>
-      <div
-        class="transcript"
-        ref="transcript"
-        v-show="p.turns.some((t) => !t.drill || t.drill.completed) || req"
-        @scroll="scrolled"
-        role="region"
-        aria-label="最近对话"
-        tabindex="0"
-      >
-        <article :key="a.id" v-for="a in p.turns.filter((t) => !t.drill || t.drill.completed).slice(-3)">
-          <small>{{ a.node }} · {{ a.drill ? '练习' : '讲解' }} · 模型反馈</small>
-          <p class="bubble">{{ a.ask }}</p>
-          <TeachingText :text="a.reply" :plain="!!a.drill" />
-          <template v-if="a.drill">
-            <p>原答 · {{ a.drill.answer || '跳过' }}</p>
-            <div>
-              模型参考，需核对 ·
-              <TeachingText :text="a.drill.rubric" plain />
-            </div>
-          </template>
-          <button
-            class="chip"
-            v-if="
-              s.provider &&
-              !waiting &&
-              canTeach(p) &&
-              a.node === (p.mode === '快速答疑' ? '答疑' : f?.node)
-            "
-            @click="
-              followUp(
-                a.reply + (a.drill ? ' 我答：' + a.drill.answer + ' 请独立核对。' : ' 我想追问：'),
-              )
-            "
-          >
-            放入提问框
-          </button>
-          <button
-            v-if="p.phase !== '已停止' && !a.drill && a.node === f?.node && !a.explained"
-            class="text-btn"
-            @click="update((x) => (x.turns.find((t) => t.id === a.id)!.explained = true))"
-          >
-            确认本轮已讲解（不算独立作答）
-          </button>
-          <button
-            v-if="!a.drill"
-            class="text-btn"
-            @click="update((x) => (x.turns.find((t) => t.id === a.id)!.unresolved = !a.unresolved))"
-          >
-            {{ a.unresolved ? '标为已解决' : '仍有疑问' }}
-          </button>
-          <small v-if="a.tokens">本轮用量 {{ a.tokens }} Token</small>
-          <details v-if="a.source">
-            <summary>用户提供的摘录</summary>
-            {{ a.source }}
-            <button class="chip" v-if="locationFor(a.source)" @click="locate(a.source)">
-              回到教材原文
-            </button>
-          </details>
-        </article>
-        <article v-if="req" aria-live="off">{{ response || '正在等待回复…' }}</article>
-      </div>
-      <button v-if="req" class="chip" @click="req.abort()">取消请求</button>
-      <fieldset class="stack" v-if="p.phase !== '已停止' && !waiting" :disabled="!!req">
+      </template>
+      <div class="chat-followups">
         <button
-          v-if="connected && !canTeach(p) && p.phase === '学习'"
-          class="btn btn-tonal"
-          @click="update((x) => (x.mode = '快速答疑'))"
+          class="chip"
+          v-if="
+            !req &&
+            connected &&
+            s.provider &&
+            !waiting &&
+            canTeach(p) &&
+            a.node === (p.mode === '快速答疑' ? '答疑' : f?.node)
+          "
+          @click="
+            followUp(a.reply + (a.drill ? ' 我答：' + a.drill.answer + ' 请独立核对。' : ' 我想追问：'))
+          "
         >
-          直接问一个问题
+          放入提问框
         </button>
-        <template v-if="p.mode !== '快速答疑'">
-          <button
-            v-if="p.phase === '收尾'"
-            class="chip"
-            @click="
-              update((x) => {
-                if (closeDue(x)) delete x.sprint;
-                x.phase = '学习';
-                x.session = uid();
-              })
-            "
-          >
-            重新开始学习
-          </button>
+        <button
+          v-if="!req && p.phase !== '已停止' && !a.drill && a.node === f?.node && !a.explained"
+          class="text-btn"
+          @click="update((x) => (x.turns.find((t) => t.id === a.id)!.explained = true))"
+        >
+          确认本轮已讲解（不算独立作答）
+        </button>
+        <button
+          v-if="!req && !a.drill"
+          class="text-btn"
+          @click="update((x) => (x.turns.find((t) => t.id === a.id)!.unresolved = !a.unresolved))"
+        >
+          {{ a.unresolved ? '标为已解决' : '仍有疑问' }}
+        </button>
+        <small v-if="a.tokens">{{ a.tokens }} Token</small>
+      </div>
+      <details v-if="a.source">
+        <summary>用户提供的摘录</summary>
+        {{ a.source }}
+        <button class="chip" v-if="locationFor(a.source)" @click="locate(a.source)">回到教材原文</button>
+      </details>
+    </article>
 
-          <template v-if="f && canTeach(p)">
-            <button class="chip" @click="quick('LAB')">动手算一算</button>
-            <Lab v-if="lab" :topic="f.node" @close="lab = false" />
-          </template>
-          <Retell
-            ref="retell"
-            v-if="f && canTeach(p)"
+    <article v-if="req" aria-live="off">
+      <p class="bubble">{{ ask }}</p>
+      <small class="reply-label">
+        <span v-html="ICONS.spark" aria-hidden="true" />
+        小城正在回答
+      </small>
+      <div>{{ response || '正在等待回复…' }}</div>
+    </article>
+  </ChatRoom>
+  <Modal
+    v-if="reviewing && connected && s.provider && !blocked"
+    title="确认这次提问"
+    @close="closeReview"
+  >
+    <div class="stack">
+      <p class="review-question">{{ ask }}</p>
+      <div class="line">
+        <label>
+          <input type="checkbox" v-model="memory" />
+          连续教学
+        </label>
+        <button class="chip" v-if="!citation" :disabled="!ask.trim() || searching" @click="search">
+          {{ searching ? '检索中…' : '从本学科查教材' }}
+        </button>
+      </div>
+      <small v-if="memory">
+        本次可带上这个知识点的历史、学习记忆、进度、错题结果和阅读位置。请核对发送预览。
+      </small>
+      <small v-if="lookup">{{ lookup }}</small>
+      <pre
+        v-if="
+          excerpt
+        ">{{excerpt}}<button class="chip" @click="found=lookup='';emit('clear')">移除摘录</button></pre>
+      <details>
+        <summary>查看要发送的内容与高级设置</summary>
+        <label>
+          输入预算（估算 Token）
+          <select
+            class="select"
+            :value="p.budget ?? 4096"
+            @change="update((x) => (x.budget = Number(($event.target as HTMLSelectElement).value)))"
+          >
+            <option v-for="n in [1024, 2048, 4096, 8192, 16384]" :value="n">{{ n }}</option>
+          </select>
+        </label>
+        <small>
+          发送到
+          {{
+            s.provider.base
+          }}。下方为答疑所用数据。生成练习会更换教学规则。历史回复和教材均视为未核实素材。
+        </small>
+        <pre style="max-height: 36dvh; overflow: auto">{{ preview.message }}</pre>
+        <small v-if="ask.trim()">{{ preview.summary }}</small>
+      </details>
+
+      <label>
+        <input type="checkbox" v-model="allow" />
+        同意本次向 {{ identify(s.provider.base)?.name || s.provider.base }} ·
+        {{ s.provider.model }} 发送学科、目标、学习内容与依据、教学偏好和问题{{
+          excerpt ? '，含上方摘录' : ''
+        }}{{ memory ? '，含学习记忆、复述与历史' : '' }}。{{
+          localActive(s.provider.base) ? '经过本机启动器。' : ''
+        }}{{ price(identify(s.provider.base), s.provider.model) }}，可能扣费。
+      </label>
+      <button
+        class="btn btn-primary"
+        :disabled="!stopping && (!allow || !ask.trim() || searching)"
+        @click="send(false)"
+      >
+        {{ stopping ? '立即停止' : requestedExercise ? '发送并出题' : '发送' }}
+      </button>
+      <button
+        v-if="session.mode !== '快速答疑' && p.phase === '学习' && !p.fatigue && !requestedExercise"
+        class="chip"
+        :disabled="!allow || !ask.trim() || searching || stopping"
+        @click="send(true)"
+      >
+        按提问生成一道练习
+      </button>
+    </div>
+  </Modal>
+  <div v-show="tasks">
+    <StudyStart
+      v-if="path"
+      :name="sub.name"
+      :profile="p"
+      :supported="supported"
+      :path="path"
+      @close="path = undefined"
+      @accept="begin"
+    />
+    <button v-if="continuing" class="action-row suggestion" @click="jump(desk)">
+      <span class="action-icon" v-html="ICONS.play" />
+      <span>
+        <strong>继续上次学习</strong>
+        <small>{{ waiting ? '还有一道练习没做完' : f?.node || p.mode }}</small>
+      </span>
+      <span v-html="ICONS.chevron" />
+    </button>
+    <template v-if="p.phase === '学习' && !waiting">
+      <div ref="modes" tabindex="-1" class="section-head">
+        <h2 class="section-title">今天想怎么学？</h2>
+      </div>
+      <div class="study-options">
+        <button
+          class="action-row"
+          v-for="[name, desc, icon] in options"
+          :key="name"
+          :disabled="!!req"
+          @click="choose(name)"
+        >
+          <span class="action-icon" aria-hidden="true" v-html="ICONS[icon]" />
+          <span>
+            <strong>{{ name }}</strong>
+            <small>{{ desc }}</small>
+          </span>
+          <span aria-hidden="true" v-html="ICONS.chevron" />
+        </button>
+      </div>
+    </template>
+    <section ref="desk" tabindex="-1" class="desk">
+      <div class="section-head">
+        <h2 class="section-title">学习助手</h2>
+        <button class="chip" v-if="continuing && p.phase !== '已停止'" @click="stop">停止学习</button>
+      </div>
+      <div class="panel stack">
+        <small v-if="citation" role="status">已选教材摘录，回到聊天可以查看或移除。</small>
+        <div v-if="f && p.mode !== '快速答疑'" class="stack">
+          <strong>{{ f.node }}</strong>
+          <small>
+            {{ p.phase === '收尾' ? '今天学到这里就够了。' : p.phase === '已停止' ? '已暂停。' : '' }}
+            {{ meaning[level(p, f.node)] }}
+          </small>
+        </div>
+        <fieldset
+          class="stack"
+          v-if="canTeach(p) && p.mode === '期末应试' && !waiting"
+          :disabled="!!req"
+        >
+          <SprintDesk
             :p="p"
-            :disabled="!!req"
-            @save="saveRetelling"
-            @test="jump(testLink)"
+            :now="now"
+            :signals="signals"
+            :open="showSheet"
+            @show="quick('SHEET')"
+            @close="showSheet = false"
+            @check="check"
+            @switch="changeTopic"
+            @skip="changeTopic()"
           />
-          <div class="line" v-if="canAssess" ref="testLink" tabindex="-1">
-            <label>
-              作答时间（分钟）
-              <input class="input" type="number" min="1" max="180" v-model="minutes" />
-            </label>
-            <button
-              class="btn btn-primary"
-              :disabled="!Number.isInteger(minutes) || minutes < 1 || minutes > 180"
-              @click="start"
-            >
-              测测自己是否真的学会
+        </fieldset>
+        <button
+          class="chip"
+          v-if="p.phase === '已停止'"
+          @click="
+            update((x) => {
+              if (closeDue(x)) delete x.sprint;
+              x.phase = '学习';
+              x.session = uid();
+            })
+          "
+        >
+          恢复学习
+        </button>
+        <div class="stack" v-else-if="waiting">
+          <small>AI 自拟练习 · {{ waiting.node }} · 仅作练习，不代表已学会</small>
+          <TeachingText :text="waiting.reply" plain />
+          <div class="line">
+            <button v-for="action in choices(p)" class="chip" @click="quick(action)">
+              {{ labels[action] }}
             </button>
           </div>
-          <small v-else-if="f">
-            {{
-              supported
-                ? '本学科离线测试支持「' + supported + '」，从「刷题练习」选择这个知识点即可。'
-                : '本学科暂无核验过的离线试题。'
-            }}
-          </small>
-        </template>
-        <template v-if="canTeach(p)">
+          <small role="status" v-if="helpText(p)">{{ helpText(p) }}</small>
+          <textarea v-model="answer" class="textarea" aria-label="练习作答" maxlength="4000" />
           <div class="line">
-            <label>
-              <input
-                type="checkbox"
-                :checked="p.confused"
-                @change="update((x) => (x.confused = !x.confused))"
-              />
-              换个讲法
-            </label>
-            <label>
-              <input
-                type="checkbox"
-                :checked="p.fatigue"
-                @change="update((x) => (x.fatigue = !x.fatigue))"
-              />
-              疲劳
-            </label>
+            <button class="chip active" :disabled="!answer.trim()" @click="finishDrill(false)">
+              提交并核对
+            </button>
+            <button class="chip" @click="finishDrill(true)">跳过</button>
           </div>
-          <small v-if="recurring(p)">
-            这个地方需要换种方式学习 · {{ recurring(p) }}。这次只对比一个变化。
-          </small>
-          <small v-else-if="wrong(p) >= 2">重复失误，改用更小的示范。错误原因尚待核实。</small>
-          <template v-if="s.provider && connected">
-            <div class="line" v-if="p.mode !== '快速答疑'">
-              <button class="chip" v-for="action in choices(p, now)" @click="quick(action)">
-                {{ labels[action] }}
+        </div>
+        <fieldset class="stack" v-if="p.phase !== '已停止' && !waiting" :disabled="!!req">
+          <button v-if="!blocked" class="btn btn-tonal" @click="openChat">
+            {{ connected ? '去聊天' : '打开聊天框' }}
+          </button>
+          <template v-if="p.mode !== '快速答疑'">
+            <button
+              v-if="p.phase === '收尾'"
+              class="chip"
+              @click="
+                update((x) => {
+                  if (closeDue(x)) delete x.sprint;
+                  x.phase = '学习';
+                  x.session = uid();
+                })
+              "
+            >
+              重新开始学习
+            </button>
+
+            <template v-if="f && canTeach(p)">
+              <button class="chip" @click="quick('LAB')">动手算一算</button>
+              <Lab v-if="lab" :topic="f.node" @close="lab = false" />
+            </template>
+            <Retell
+              ref="retell"
+              v-if="f && canTeach(p)"
+              :p="p"
+              :disabled="!!req"
+              @save="saveRetelling"
+              @test="jump(testLink)"
+            />
+            <div class="line" v-if="canAssess" ref="testLink" tabindex="-1">
+              <label>
+                作答时间（分钟）
+                <input class="input" type="number" min="1" max="180" v-model="minutes" />
+              </label>
+              <button
+                class="btn btn-primary"
+                :disabled="!Number.isInteger(minutes) || minutes < 1 || minutes > 180"
+                @click="start"
+              >
+                测测自己是否真的学会
               </button>
             </div>
-            <textarea
-              class="textarea prompt"
-              aria-label="提问"
-              rows="2"
-              maxlength="4000"
-              v-model="ask"
-              placeholder="哪里没听懂？直接问我"
-            />
+            <small v-else-if="f">
+              {{
+                supported
+                  ? '本学科离线测试支持「' + supported + '」，从「刷题练习」选择这个知识点即可。'
+                  : '本学科暂无核验过的离线试题。'
+              }}
+            </small>
+          </template>
+          <template v-if="canTeach(p)">
             <div class="line">
               <label>
-                <input type="checkbox" v-model="memory" />
-                连续教学
+                <input
+                  type="checkbox"
+                  :checked="p.confused"
+                  @change="update((x) => (x.confused = !x.confused))"
+                />
+                换个讲法
               </label>
-              <button class="chip" v-if="!citation" :disabled="!ask.trim() || searching" @click="search">
-                {{ searching ? '检索中…' : '从本学科查教材' }}
-              </button>
-            </div>
-            <small v-if="memory">
-              本次可带上这个知识点的历史、学习记忆、进度、错题结果和阅读位置。请核对发送预览。
-            </small>
-            <small v-if="lookup">{{ lookup }}</small>
-            <pre
-              v-if="
-                excerpt
-              ">{{excerpt}}<button class="chip" @click="found=lookup='';emit('clear')">移除摘录</button></pre>
-            <details>
-              <summary>查看要发送的内容与高级设置</summary>
               <label>
-                输入预算（估算 Token）
+                <input
+                  type="checkbox"
+                  :checked="p.fatigue"
+                  @change="update((x) => (x.fatigue = !x.fatigue))"
+                />
+                疲劳
+              </label>
+            </div>
+            <small v-if="recurring(p)">
+              这个地方需要换种方式学习 · {{ recurring(p) }}。这次只对比一个变化。
+            </small>
+            <small v-else-if="wrong(p) >= 2">重复失误，改用更小的示范。错误原因尚待核实。</small>
+            <template v-if="s.provider && connected">
+              <div class="line" v-if="p.mode !== '快速答疑'">
+                <button class="chip" v-for="action in choices(p, now)" @click="quick(action)">
+                  {{ labels[action] }}
+                </button>
+              </div>
+            </template>
+          </template>
+          <details ref="advanced">
+            <summary>学习详情与高级设置</summary>
+            <button
+              v-if="f && p.phase === '学习' && p.mode !== '快速答疑'"
+              class="text-btn"
+              @click="update((x) => (x.phase = '收尾'))"
+            >
+              只复习已学内容
+            </button>
+            <div class="stack">
+              <small v-if="f">
+                {{ f.level }} · {{ p.mode === '期末应试' ? f.rank : '' }} · {{ level(p, f.node) }}
+              </small>
+              <label>
+                模式
                 <select
                   class="select"
-                  :value="p.budget ?? 4096"
+                  :value="p.mode"
+                  :disabled="p.phase === '收尾'"
                   @change="
-                    update((x) => (x.budget = Number(($event.target as HTMLSelectElement).value)))
+                    update(
+                      (x) => (x.mode = ($event.target as HTMLSelectElement).value as Profile['mode']),
+                    )
                   "
                 >
-                  <option v-for="n in [1024, 2048, 4096, 8192, 16384]" :value="n">{{ n }}</option>
+                  <option>期末应试</option>
+                  <option>长期学习</option>
+                  <option>快速答疑</option>
                 </select>
               </label>
-              <small>
-                发送到
-                {{
-                  s.provider.base
-                }}。下方为答疑所用数据。生成练习会更换教学规则。历史回复和教材均视为未核实素材。
-              </small>
-              <pre style="max-height: 36dvh; overflow: auto">{{ preview.message }}</pre>
-              <small v-if="ask.trim()">{{ preview.summary }}</small>
-            </details>
-
-            <label>
-              <input type="checkbox" v-model="allow" />
-              同意本次向 {{ identify(s.provider.base)?.name || s.provider.base }} ·
-              {{ s.provider.model }} 发送学科、目标、学习内容与依据、教学偏好和问题{{
-                excerpt ? '，含上方摘录' : ''
-              }}{{ memory ? '，含学习记忆、复述与历史' : '' }}。{{
-                localActive(s.provider.base) ? '经过本机启动器。' : ''
-              }}{{ price(identify(s.provider.base), s.provider.model) }}，可能扣费。
-            </label>
-            <button
-              class="btn btn-primary"
-              :disabled="!stopping && (!allow || !ask.trim() || searching)"
-              @click="send(false)"
-            >
-              {{ stopping ? '立即停止' : requestedExercise ? '发送并出题' : '发送' }}
-            </button>
-            <button
-              v-if="p.mode !== '快速答疑' && p.phase === '学习' && !p.fatigue && !requestedExercise"
-              class="chip"
-              :disabled="!allow || !ask.trim() || searching || stopping"
-              @click="send(true)"
-            >
-              按提问生成一道练习
-            </button>
-          </template>
-        </template>
-        <details ref="advanced">
-          <summary>学习详情与高级设置</summary>
-          <button
-            v-if="f && p.phase === '学习' && p.mode !== '快速答疑'"
-            class="text-btn"
-            @click="update((x) => (x.phase = '收尾'))"
-          >
-            只复习已学内容
+              <template v-if="p.mode !== '快速答疑'">
+                <form class="stack" v-if="p.phase === '学习'" @submit.prevent="lock">
+                  <label>
+                    单个知识点
+                    <input required class="input" v-model="topic" />
+                  </label>
+                  <div class="line" v-if="p.mode === '期末应试'">
+                    <label>
+                      范围
+                      <select class="select" v-model="scope">
+                        <option>暂定</option>
+                        <option>核心</option>
+                        <option>补充</option>
+                        <option>暂缓</option>
+                      </select>
+                    </label>
+                    <label>
+                      收益排序
+                      <select class="select" v-model="priority">
+                        <option>未知</option>
+                        <option>P0</option>
+                        <option>P1</option>
+                        <option>P2</option>
+                        <option>P3</option>
+                      </select>
+                    </label>
+                  </div>
+                  <label>
+                    依据或调整理由
+                    <input class="input" required v-model="reason" placeholder="无学校要求可写自拟" />
+                  </label>
+                  <button class="chip active">确认范围</button>
+                </form>
+                <details>
+                  <summary>目标与范围历史</summary>
+                  <button
+                    v-if="
+                      f &&
+                      level(p, f.node) === 'unknown' &&
+                      !p.history.some((h) => h.node === f?.node) &&
+                      !p.turns.some((t) => t.node === f?.node)
+                    "
+                    class="text-btn"
+                    @click="update((x) => x.untouched.push(f!.node))"
+                  >
+                    确认此前从未接触此节点
+                  </button>
+                  <label>
+                    目标
+                    <input
+                      class="input"
+                      :value="p.goal"
+                      @change="update((x) => (x.goal = ($event.target as HTMLInputElement).value))"
+                    />
+                  </label>
+                  <small v-if="order.length">
+                    按已确认优先级建议，独立达标项后置，暂缓项不排入。{{
+                      order.map((a) => a.rank + ' ' + a.node).join('、')
+                    }}
+                  </small>
+                  <small v-for="a in p.scope" style="display: block">
+                    {{ a.node }} · {{ a.level }} {{ a.rank }} · {{ a.reason }}
+                  </small>
+                </details>
+              </template>
+            </div>
+          </details>
+        </fieldset>
+        <div v-if="!connected && !waiting && p.phase !== '已停止'" class="stack">
+          <small>
+            阅读资料和已有的本机试题可以离线使用。想提问或生成练习，需要先连接 AI。教材不会自动发送。
+          </small>
+          <button class="btn btn-tonal" @click="emit('connect')">
+            {{ s.provider ? '重新填写密钥' : '连接 AI，查看学生权益' }}
           </button>
-          <div class="stack">
-            <small v-if="f">
-              {{ f.level }} · {{ p.mode === '期末应试' ? f.rank : '' }} · {{ level(p, f.node) }}
-            </small>
-            <label>
-              模式
+        </div>
+
+        <p role="alert" v-if="tasks && error">{{ error }}</p>
+        <div
+          ref="feedback"
+          tabindex="-1"
+          role="status"
+          class="feedback"
+          v-if="recent && !recent.stopped && recent.node === f?.node"
+        >
+          <strong>
+            最近一次测试 · {{ recent.independent ? '独立声明' : '辅助或未确认' }} · {{ recent.marks[0] }}
+            {{ recent.marks[0] === '无效' ? '' : recent.marks[0] === '正确' ? '1/1' : '0/1' }}
+          </strong>
+          <p>
+            原答 {{ recent.answers[0] || '未答' }} · 标准 {{ recent.questions[0].key }} ·
+            {{ recent.questions[0].why }}
+          </p>
+          <small>
+            单题无法判断能否及格。要验证掌握情况，请隔至少一天再独立做一道新的计算题。单选仅作识别练习。
+          </small>
+        </div>
+        <details ref="records" tabindex="-1">
+          <summary>学习档案 · 错题与复习</summary>
+          <p>
+            本学科累计 {{ p.turns.length }} 轮问答，{{ p.history.filter((x) => !x.stopped).length }}
+            次交卷。测试仅反映当时的表现。
+          </p>
+          <p v-if="p.phase !== '已停止' && review(p).length">
+            建议复习 · {{ review(p).join('、') }}（未设提醒）
+          </p>
+          <label>
+            个人学习记忆（默认本机，启用连续教学后可随问题发送）
+            <textarea
+              class="textarea"
+              :value="p.memory"
+              @change="update((x) => (x.memory = ($event.target as HTMLTextAreaElement).value))"
+            />
+          </label>
+          <details v-for="r in [...(p.retellings || [])].reverse()">
+            <summary>复述 · {{ r.node }} · 非独立成绩</summary>
+            <p>{{ r.words }}</p>
+            <p v-if="r.feedback">AI 建议，待核对 · {{ Object.values(r.feedback).join(' · ') }}</p>
+            <small v-if="r.tokens">用量 {{ r.tokens }} Token</small>
+          </details>
+          <details v-for="h in [...p.history].reverse()" class="panel">
+            <summary>
+              {{ new Date(h.ended).toLocaleDateString() }} · {{ h.node }} · {{ h.marks[0] }}
+            </summary>
+            <p>{{ h.questions[0].prompt }}</p>
+            <p>
+              原答 {{ h.answers[0] || '未答' }} · {{ h.independent ? '无提示声明' : '辅助或未确认' }} ·
+              {{ h.novel ? '新题声明' : '新颖性未确认' }}
+            </p>
+            <p v-if="h.reasoning">原始说明 · {{ h.reasoning }}</p>
+            <label v-if="h.marks.includes('错误')">
+              复盘分类
               <select
                 class="select"
-                :value="p.mode"
-                :disabled="p.phase === '收尾'"
-                @change="
-                  update((x) => (x.mode = ($event.target as HTMLSelectElement).value as Profile['mode']))
-                "
+                :value="h.mistake || '未知'"
+                @change="annotate(h, ($event.target as HTMLSelectElement).value)"
               >
-                <option>期末应试</option>
-                <option>长期学习</option>
-                <option>快速答疑</option>
+                <option v-for="kind in errors">{{ kind }}</option>
               </select>
             </label>
-            <template v-if="p.mode !== '快速答疑'">
-              <form class="stack" v-if="p.phase === '学习'" @submit.prevent="lock">
-                <label>
-                  单个知识点
-                  <input required class="input" v-model="topic" />
-                </label>
-                <div class="line" v-if="p.mode === '期末应试'">
-                  <label>
-                    范围
-                    <select class="select" v-model="scope">
-                      <option>暂定</option>
-                      <option>核心</option>
-                      <option>补充</option>
-                      <option>暂缓</option>
-                    </select>
-                  </label>
-                  <label>
-                    收益排序
-                    <select class="select" v-model="priority">
-                      <option>未知</option>
-                      <option>P0</option>
-                      <option>P1</option>
-                      <option>P2</option>
-                      <option>P3</option>
-                    </select>
-                  </label>
-                </div>
-                <label>
-                  依据或调整理由
-                  <input class="input" required v-model="reason" placeholder="无学校要求可写自拟" />
-                </label>
-                <button class="chip active">确认范围</button>
-              </form>
-              <details>
-                <summary>目标与范围历史</summary>
+            <p v-if="!h.stopped">{{ h.questions[0].why }} · {{ h.questions[0].key }}</p>
+            <template v-if="canReview(h)">
+              <p v-if="h.review">
+                外部复核（本机录入） · {{ h.review.source }} · {{ h.review.feedback }}
                 <button
-                  v-if="
-                    f &&
-                    level(p, f.node) === 'unknown' &&
-                    !p.history.some((h) => h.node === f?.node) &&
-                    !p.turns.some((t) => t.node === f?.node)
-                  "
                   class="text-btn"
-                  @click="update((x) => x.untouched.push(f!.node))"
+                  @click="update((x) => delete x.history.find((t) => t.id === h.id)!.review)"
                 >
-                  确认此前从未接触此节点
+                  撤回复核
                 </button>
+              </p>
+              <form class="stack" v-else @submit.prevent="recordReview(h, $event)">
+                <small>只记录实际第三方复核，不可自评。系统无法核实复核人身份。</small>
                 <label>
-                  目标
-                  <input
-                    class="input"
-                    :value="p.goal"
-                    @change="update((x) => (x.goal = ($event.target as HTMLInputElement).value))"
-                  />
+                  复核来源
+                  <input required class="input" name="source" />
                 </label>
-                <small v-if="order.length">
-                  按已确认优先级建议，独立达标项后置，暂缓项不排入。{{
-                    order.map((a) => a.rank + ' ' + a.node).join('、')
-                  }}
-                </small>
-                <small v-for="a in p.scope" style="display: block">
-                  {{ a.node }} · {{ a.level }} {{ a.rank }} · {{ a.reason }}
-                </small>
-              </details>
+                <label>
+                  机制、边界与迁移的逐项评语
+                  <textarea required class="textarea" name="feedback" />
+                </label>
+                <label>
+                  <input type="checkbox" required />
+                  复核人已核对原答，确认独立完成变式、说明机制且识别适用边界
+                </label>
+                <button class="chip">保存复核依据</button>
+              </form>
             </template>
-          </div>
+          </details>
+          <details v-for="t in p.turns.filter((t) => !t.drill || t.drill.completed)">
+            <summary>{{ t.node }} · {{ t.ask }}</summary>
+            <article>{{ t.reply }}</article>
+            <p v-if="t.drill">原答 {{ t.drill.answer || '跳过' }} · 模型参考 {{ t.drill.rubric }}</p>
+          </details>
         </details>
-      </fieldset>
-      <div v-if="!connected && !waiting && p.phase !== '已停止'" class="stack">
-        <small>
-          阅读资料和已有的本机试题可以离线使用。想提问或生成练习，需要先连接 AI。教材不会自动发送。
-        </small>
-        <button class="btn btn-tonal" @click="emit('connect')">
-          {{ s.provider ? '重新填写密钥' : '连接 AI，查看学生权益' }}
-        </button>
       </div>
-
-      <p role="alert" v-if="error">{{ error }}</p>
-      <div
-        ref="feedback"
-        tabindex="-1"
-        role="status"
-        class="feedback"
-        v-if="recent && !recent.stopped && recent.node === f?.node"
-      >
-        <strong>
-          最近一次测试 · {{ recent.independent ? '独立声明' : '辅助或未确认' }} · {{ recent.marks[0] }}
-          {{ recent.marks[0] === '无效' ? '' : recent.marks[0] === '正确' ? '1/1' : '0/1' }}
-        </strong>
-        <p>
-          原答 {{ recent.answers[0] || '未答' }} · 标准 {{ recent.questions[0].key }} ·
-          {{ recent.questions[0].why }}
-        </p>
-        <small>
-          单题无法判断能否及格。要验证掌握情况，请隔至少一天再独立做一道新的计算题。单选仅作识别练习。
-        </small>
-      </div>
-      <details ref="records" tabindex="-1">
-        <summary>学习档案 · 错题与复习</summary>
-        <p>
-          本学科累计 {{ p.turns.length }} 轮问答，{{ p.history.filter((x) => !x.stopped).length }}
-          次交卷。测试仅反映当时的表现。
-        </p>
-        <p v-if="p.phase !== '已停止' && review(p).length">
-          建议复习 · {{ review(p).join('、') }}（未设提醒）
-        </p>
-        <label>
-          个人学习记忆（默认本机，启用连续教学后可随问题发送）
-          <textarea
-            class="textarea"
-            :value="p.memory"
-            @change="update((x) => (x.memory = ($event.target as HTMLTextAreaElement).value))"
-          />
-        </label>
-        <details v-for="r in [...(p.retellings || [])].reverse()">
-          <summary>复述 · {{ r.node }} · 非独立成绩</summary>
-          <p>{{ r.words }}</p>
-          <p v-if="r.feedback">AI 建议，待核对 · {{ Object.values(r.feedback).join(' · ') }}</p>
-          <small v-if="r.tokens">用量 {{ r.tokens }} Token</small>
-        </details>
-        <details v-for="h in [...p.history].reverse()" class="panel">
-          <summary>
-            {{ new Date(h.ended).toLocaleDateString() }} · {{ h.node }} · {{ h.marks[0] }}
-          </summary>
-          <p>{{ h.questions[0].prompt }}</p>
-          <p>
-            原答 {{ h.answers[0] || '未答' }} · {{ h.independent ? '无提示声明' : '辅助或未确认' }} ·
-            {{ h.novel ? '新题声明' : '新颖性未确认' }}
-          </p>
-          <p v-if="h.reasoning">原始说明 · {{ h.reasoning }}</p>
-          <label v-if="h.marks.includes('错误')">
-            复盘分类
-            <select
-              class="select"
-              :value="h.mistake || '未知'"
-              @change="annotate(h, ($event.target as HTMLSelectElement).value)"
-            >
-              <option v-for="kind in errors">{{ kind }}</option>
-            </select>
-          </label>
-          <p v-if="!h.stopped">{{ h.questions[0].why }} · {{ h.questions[0].key }}</p>
-          <template v-if="canReview(h)">
-            <p v-if="h.review">
-              外部复核（本机录入） · {{ h.review.source }} · {{ h.review.feedback }}
-              <button
-                class="text-btn"
-                @click="update((x) => delete x.history.find((t) => t.id === h.id)!.review)"
-              >
-                撤回复核
-              </button>
-            </p>
-            <form class="stack" v-else @submit.prevent="recordReview(h, $event)">
-              <small>只记录实际第三方复核，不可自评。系统无法核实复核人身份。</small>
-              <label>
-                复核来源
-                <input required class="input" name="source" />
-              </label>
-              <label>
-                机制、边界与迁移的逐项评语
-                <textarea required class="textarea" name="feedback" />
-              </label>
-              <label>
-                <input type="checkbox" required />
-                复核人已核对原答，确认独立完成变式、说明机制且识别适用边界
-              </label>
-              <button class="chip">保存复核依据</button>
-            </form>
-          </template>
-        </details>
-        <details v-for="t in p.turns.filter((t) => !t.drill || t.drill.completed)">
-          <summary>{{ t.node }} · {{ t.ask }}</summary>
-          <article>{{ t.reply }}</article>
-          <p v-if="t.drill">原答 {{ t.drill.answer || '跳过' }} · 模型参考 {{ t.drill.rubric }}</p>
-        </details>
-      </details>
-    </div>
-  </section>
+    </section>
+  </div>
 </template>

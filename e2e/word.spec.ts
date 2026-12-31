@@ -5,6 +5,7 @@ import { docSample, docxSample } from '../tests/word-fixtures';
 async function enter(page: Page) {
   await page.click('#nav-study');
   await page.getByText('会计学原理', { exact: true }).click();
+  await page.getByRole('button', { name: '任务', exact: true }).click();
 }
 const click = (page: Page, text: string) => page.getByText(text, { exact: true }).click();
 
@@ -114,6 +115,7 @@ test('Word 摘录逐次授权，仅发送选中段落给模拟服务商', async 
   await click(page, '阅读');
   await click(page, '引用至提问');
   await page.getByLabel('提问', { exact: true }).fill('用一句话解释');
+  await page.getByRole('button', { name: '确认发送内容', exact: true }).click();
   const send = page.getByRole('button', { name: '发送', exact: true });
   await expect(send).toBeDisabled();
   expect(calls).toHaveLength(0);

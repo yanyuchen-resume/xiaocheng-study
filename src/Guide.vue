@@ -15,7 +15,7 @@ import {
 } from './providers';
 import { state } from './store';
 import ProviderForm from './Provider.vue';
-const props = defineProps<{ studentEntry?: boolean }>();
+const props = defineProps<{ studentEntry?: boolean; fromSubject?: boolean }>();
 const emit = defineEmits<{ close: []; learn: [] }>();
 const paths = [
   { id: 'student', title: '我是大学生', desc: '领取学生专属权益，抵扣 AI 学习费用', icon: 'book' },
@@ -95,7 +95,7 @@ const preset = computed(
     <header class="line">
       <button v-if="route !== 'home'" class="chip" @click="back">返回</button>
       <button v-if="!studentEntry" class="text-btn" style="margin-left: auto" @click="emit('close')">
-        跳过，先用本地功能
+        {{ fromSubject ? '返回学科' : '跳过，先用本地功能' }}
       </button>
     </header>
     <section class="stack" v-if="route === 'home'">

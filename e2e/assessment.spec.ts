@@ -8,6 +8,7 @@ for (const [subject, answer, solution] of [
     await p.getByText('跳过，先用本地功能').click();
     await p.click('#nav-study');
     await p.getByText(subject, { exact: true }).click();
+    await p.getByRole('button', { name: '任务', exact: true }).click();
     await p.getByText('学习详情与高级设置').click();
     await p.getByLabel('依据或调整理由').fill('自主选择');
     await p.getByText('确认范围', { exact: true }).click();

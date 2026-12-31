@@ -24,6 +24,16 @@ const termLabel = computed(() => {
   return w < 1 || w > t.weeks ? '学期外' : '第 ' + w + ' 周';
 });
 const citation = ref('');
+const tasks = ref(false);
+const inChat = computed(() => !!sub.value && !tasks.value);
+function showTasks(value: boolean) {
+  tasks.value = value;
+  nextTick(() => window.scrollTo(0, 0));
+}
+function cite(text: string) {
+  citation.value = text;
+  tutor.value?.openChat();
+}
 const schedule = ref<InstanceType<typeof Schedule>>();
 const entries = [
   {
@@ -59,6 +69,9 @@ function firstVisit() {
 }
 const guide = ref<'home' | 'student' | null>(firstVisit() ? 'home' : null);
 const providerBusy = ref(false);
+function windowToTop() {
+  nextTick(() => window.scrollTo(0, 0));
+}
 function openStudentGuide() {
   guide.value = 'student';
   window.scrollTo(0, 0);
@@ -144,6 +157,7 @@ function go(t: string, id = '') {
   offsets.set(origin, window.scrollY);
   direction.value = t === from ? (id ? 1 : -1) : tabs.indexOf(t) > tabs.indexOf(from) ? 1 : -1;
   citation.value = '';
+  tasks.value = false;
   tab.value = t;
   active.value = id;
   nextTick(() => {
@@ -157,6 +171,10 @@ function retire(node: Element) {
 function back(e: Event) {
   if (guide.value || s.value.paper || stale.value) return;
   if (active.value) {
+    if (tasks.value && tutor.value?.openChat()) {
+      e.preventDefault();
+      return;
+    }
     go('study');
     e.preventDefault();
   } else if (tab.value !== 'today') {
@@ -243,18 +261,24 @@ async function remove() {
   <Exam v-else-if="s.paper" />
   <Guide
     v-else-if="guide"
+    :from-subject="!!sub"
     :student-entry="guide === 'student'"
     @close="leaveGuide()"
     @learn="leaveGuide(true)"
   />
-  <template v-else>
-    <div class="app-shell" :style="{ '--direction': direction }">
+  <template v-if="!stale && !s.paper && (!guide || sub)">
+    <div
+      v-show="!guide"
+      class="app-shell"
+      :class="{ 'chat-shell': inChat }"
+      :style="{ '--direction': direction }"
+    >
       <Transition name="page" appear @before-leave="retire">
         <main class="tab-view active" :key="active || tab">
-          <div role="status" class="panel" v-if="updateReady">
+          <div role="status" class="panel" v-if="updateReady && !inChat">
             更新已就绪。保存当前内容后，关闭所有小城 Study 窗口和标签页，重新打开即可更新。
           </div>
-          <header class="page-header">
+          <header v-if="!inChat" class="page-header" :class="{ 'subject-header': sub }">
             <div class="page-title-group">
               <h1 class="page-title" aria-live="polite">{{ sub?.name || titles[tab] }}</h1>
               <div class="page-subtitle" v-if="tab === 'today'">
@@ -268,7 +292,10 @@ async function remove() {
               </div>
             </div>
             <div class="header-actions">
-              <button v-if="sub" class="chip" @click="go('study')">书架</button>
+              <template v-if="sub">
+                <button class="chip" @click="go('study')">书架</button>
+                <button class="chip active" @click="tutor?.openChat()">聊天</button>
+              </template>
               <button
                 v-if="tab !== 'settings'"
                 class="icon-btn"
@@ -399,17 +426,26 @@ async function remove() {
             </div>
           </section>
           <section v-if="sub">
-            <Library ref="picker" :key="sub.id" :subject="sub.id" @cite="citation = $event" />
+            <div v-show="tasks">
+              <Library ref="picker" :key="sub.id" :subject="sub.id" @cite="cite" />
+            </div>
             <Tutor
               ref="tutor"
               :key="'tutor-' + sub.id"
               :sub="sub"
               :citation="citation"
+              :tasks="tasks"
+              :connecting="!!guide"
+              @tasks="showTasks"
+              @shelf="go('study')"
               @locate="(book: string, page: number) => picker?.locate(book, page)"
               @clear="citation = ''"
-              @connect="guide = 'home'"
+              @connect="
+                guide = 'home';
+                windowToTop();
+              "
             />
-            <div class="line">
+            <div v-show="tasks" class="line">
               <button class="chip" @click="edit = { ...sub }">编辑学科</button>
               <button class="text-btn" @click="remove">删除学科</button>
             </div>
@@ -483,7 +519,7 @@ async function remove() {
         </main>
       </Transition>
     </div>
-    <div class="bottom-dock-wrap" id="bottom-dock">
+    <div v-show="!inChat && !guide" class="bottom-dock-wrap" id="bottom-dock">
       <div class="bottom-dock-inner">
         <nav class="nav-capsule" aria-label="主导航">
           <span

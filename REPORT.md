@@ -1,3 +1,15 @@
+# 小城 Study · 0.1.0-preview.7 · 全屏学科聊天
+
+2026-12-31，基线 3c50e65。原提问框位于学科长页中部，需先选模式。现在从书架进入学科就能在底部输入，默认显示最近十轮已完成的对话，右上时钟可看更早档案。任务入口定位学习方式，加号和书本进入资料，选中原文后可回到聊天。未配置时点「连接 AI」。学习已暂停或练习待答时先回到任务。独立试卷仍占用整个页面。
+
+- [App](src/App.vue) 和 [Guide](src/Guide.vue) 保留学科与未发草稿，退出学科或刷新时草稿不落盘。[ChatRoom](src/ChatRoom.vue) 和 [样式](src/chat.css) 负责输入、可视窗口和滚动。[Tutor](src/Tutor.vue) 保留原有范围、练习和逐次授权。快速答疑仅在无知识点、可开始学习时提供，核对后才请求。模型、存储和备份格式无变更。
+- PASS [77 项单测](evidence/chat/unit.log)和 [56 项 Chromium 回归](evidence/chat/browser.log)。其中 6 项新增[学科聊天](e2e/chat.spec.ts)，其余用例适配导航和发送确认步骤。覆盖勾选后撤回、按键换行、模拟流式取消、草稿隔离、Word 摘录、已暂停、独立试卷、课表和备份。
+- PASS [本机启动器](evidence/chat/launcher.log)、[旧数据库升级](evidence/chat/upgrade.log)和[模拟对话离线重开](evidence/chat/smoke.log)。实际界面见[浅色](evidence/chat/light.png)、[深色](evidence/chat/dark.png)、[桌面](evidence/chat/desktop.png)和[模拟回答](evidence/chat/answer-mock.png)。
+- PASS [构建与签名](evidence/chat/build.log)、[APK 验证](evidence/chat/android.log)。versionCode 7 与预览 6 同签名，内嵌 18 份网页文件逐字节一致，仅申请联网权限。
+- NOT_RUN 预览 7 真实收费请求、学生实测、荣耀手机浏览器和 APK 安装。检查清单包括键盘弹出及收起、长消息上滑、系统返回、旋转、Android 文件选择、引用和旧版覆盖安装。只在授权后发起真实请求。历史版本的实测结论只适用于对应构建。
+
+---
+
 # 小城 Study · 0.1.0-preview.6 · Word 资料导入
 
 2026-12-31，基线 9d3c8db。原有资料选择器和文件校验只允许 PDF 与文本，解析器也没有 Word 分支。现在可在任意学科选择教材、课件、考试范围或题库后导入 DOCX 和常见 Word 97–2003 DOC。支持正文检索、划线笔记、引用至提问、阅读位置恢复与取回原件。可见题号行沿用已有往卷分析。处理细节见[开发手册第 20 节](DEVELOPER_HANDBOOK.md)。

@@ -25,6 +25,7 @@ try {
   await p.reload();
   await p.click('#nav-study');
   await p.getByRole('button', { name: '会计学原理 专业核心' }).click();
+  await p.getByRole('button', { name: '任务', exact: true }).click();
   await click('准备考试');
   await p.getByLabel('说说你的目标').fill('明天考会计学原理，我基本没听课，想及格。还有 30 分钟');
   await click('下一步');
@@ -42,6 +43,7 @@ try {
   await p.reload();
   await p.click('#nav-study');
   await p.getByRole('button', { name: '会计学原理 专业核心' }).click();
+  await p.getByRole('button', { name: '任务', exact: true }).click();
   await p.getByText(/这一步做对了/).waitFor();
   await click('动手算一算');
   await p.getByLabel(/我的结果/).fill('6000');

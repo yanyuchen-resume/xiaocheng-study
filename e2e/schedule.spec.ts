@@ -30,6 +30,7 @@ test('确认学习计划并从历史恢复', async ({ page: p }) => {
   await p.getByText('保存学期设置').click();
   await p.click('#nav-study');
   await p.getByText('会计学原理').click();
+  await p.getByRole('button', { name: '任务', exact: true }).click();
   await p.getByText('学习详情与高级设置').click();
   await p.getByRole('combobox', { name: '模式' }).selectOption('长期学习');
   await p.getByLabel('依据或调整理由').fill('自拟');

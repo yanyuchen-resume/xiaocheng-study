@@ -4,6 +4,7 @@ test('独立考试重载保持、不显示答案、提交后证据', async ({ pa
   await p.getByText('跳过，先用本地功能').click();
   await p.click('#nav-study');
   await p.getByText('会计学原理').click();
+  await p.getByRole('button', { name: '任务', exact: true }).click();
   await p.getByText('学习详情与高级设置').click();
   await p.getByLabel('依据或调整理由').fill('自拟');
   await p.getByText('确认范围', { exact: true }).click();
@@ -42,9 +43,12 @@ test('兼容接口协议夹具与最小上下文', async ({ page: p }) => {
   await expect(p.getByText(/本页已解锁/)).toBeVisible();
   await p.click('#nav-study');
   await p.getByText('会计学原理').click();
+  await p.getByRole('button', { name: '任务', exact: true }).click();
   await p.getByText('学习详情与高级设置').click();
   await p.getByRole('combobox', { name: '模式', exact: true }).selectOption('快速答疑');
+  await p.getByRole('button', { name: '去聊天', exact: true }).click();
   await p.getByLabel('提问', { exact: true }).fill('权益');
+  await p.getByRole('button', { name: '确认发送内容', exact: true }).click();
   await p.getByLabel(/同意本次/).check();
   await p.getByText('发送', { exact: true }).click();
   await expect(p.locator('article').filter({ hasText: '模型反馈' })).toContainText('测试回执');
@@ -54,6 +58,7 @@ test('独立考试隔离已打开的另一窗口，停止后不得续题', async
   await p.getByText('跳过，先用本地功能').click();
   await p.click('#nav-study');
   await p.getByText('会计学原理').click();
+  await p.getByRole('button', { name: '任务', exact: true }).click();
   await p.getByText('学习详情与高级设置').click();
   await p.getByLabel('依据或调整理由').fill('自拟');
   await p.getByText('确认范围', { exact: true }).click();
@@ -118,6 +123,7 @@ test('教材按次授权，练习冻结评分且不作独立证据', async ({ pa
   await expect(p.getByText(/已保存配置/)).toBeVisible();
   await p.click('#nav-study');
   await p.getByText('会计学原理').click();
+  await p.getByRole('button', { name: '任务', exact: true }).click();
   await p.getByLabel('导入资料').setInputFiles({
     name: '笔记.md',
     mimeType: 'text/plain',
@@ -125,11 +131,14 @@ test('教材按次授权，练习冻结评分且不作独立证据', async ({ pa
   });
   await p.getByText('阅读', { exact: true }).click();
   await p.getByText('引用至提问').click();
+  await p.getByRole('button', { name: '任务', exact: true }).click();
   await p.getByText('学习详情与高级设置').click();
   await p.getByLabel('依据或调整理由').fill('通用原理');
   await p.getByText('确认范围', { exact: true }).click();
   const practice = p.getByText('按提问生成一道练习');
+  await p.getByRole('button', { name: '去聊天', exact: true }).click();
   await p.getByLabel('提问', { exact: true }).fill('账户分类');
+  await p.getByRole('button', { name: '确认发送内容', exact: true }).click();
   await expect(practice).toBeDisabled();
   expect(calls).toBe(0);
   await p.getByLabel(/同意本次/).check();
@@ -143,6 +152,7 @@ test('教材按次授权，练习冻结评分且不作独立证据', async ({ pa
   await p.getByLabel('练习作答').fill('我的原答');
   await p.getByText('提交并核对').click();
   await expect(p.locator('article').filter({ hasText: '模型反馈' })).toContainText('标准核验标记');
+  await p.getByRole('button', { name: '任务', exact: true }).click();
   await p.getByText('学习详情与高级设置').click();
   await expect(p.getByText(/暂定 · 未知 · unknown/)).toBeVisible();
   expect(calls).toBe(1);

@@ -3,6 +3,7 @@ test('Markdown 持久化、跨章、笔记、不执行标签', async ({ page: p 
   async function open() {
     await p.click('#nav-study');
     await p.getByText('会计学原理').click();
+    await p.getByRole('button', { name: '任务', exact: true }).click();
   }
   await p.goto('/');
   await p.getByText('跳过，先用本地功能').click();
@@ -31,6 +32,7 @@ test('真实文本 PDF 及空白 PDF', async ({ page: p, context }) => {
   await p.getByText('跳过，先用本地功能').click();
   await p.click('#nav-study');
   await p.getByText('经济数学').click();
+  await p.getByRole('button', { name: '任务', exact: true }).click();
   for (const text of ['', 'PDF TEST']) {
     await source.setContent('<p>' + text + '</p>');
     await p
@@ -63,6 +65,7 @@ test('原版 PDF 渲染图形、翻页、搜索、笔记及重开', async ({ pag
   async function open() {
     await p.click('#nav-study');
     await p.getByText('经济数学').click();
+    await p.getByRole('button', { name: '任务', exact: true }).click();
   }
   await p.goto('/');
   await p.getByText('跳过，先用本地功能').click();
@@ -107,6 +110,7 @@ test('未保存的笔记能取消翻页，保存后才反馈成功', async ({ pa
   await p.getByText('跳过，先用本地功能').click();
   await p.click('#nav-study');
   await p.getByText('经济数学').click();
+  await p.getByRole('button', { name: '任务', exact: true }).click();
   await p.getByLabel('导入资料').setInputFiles({
     name: 'book.md',
     mimeType: 'text/plain',

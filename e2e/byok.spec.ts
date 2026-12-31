@@ -106,6 +106,7 @@ test('四家 P0 仅按授权请求，失败保留旧连接，跨模型不改档�
   expect(calls).toHaveLength(1);
   await p.getByRole('button', { name: '开始学习' }).click();
   await p.getByText('会计学原理').click();
+  await p.getByRole('button', { name: '任务', exact: true }).click();
   await p.getByLabel('导入资料').setInputFiles({
     name: '自拟案例.md',
     mimeType: 'text/plain',
@@ -118,7 +119,9 @@ test('四家 P0 仅按授权请求，失败保留旧连接，跨模型不改档�
   await p.getByText('测测自己是否真的学会', { exact: true }).click();
   await p.getByLabel('原始作答').fill('5');
   await p.getByText('交卷', { exact: true }).click();
+  await p.getByRole('button', { name: '去聊天', exact: true }).click();
   await p.getByLabel('提问', { exact: true }).fill('交易分析');
+  await p.getByRole('button', { name: '确认发送内容', exact: true }).click();
   await expect(p.getByLabel(/同意本次/)).toBeVisible();
   await p.getByLabel(/同意本次/).check();
   await p.getByText('发送', { exact: true }).click();
@@ -126,6 +129,7 @@ test('四家 P0 仅按授权请求，失败保留旧连接，跨模型不改档�
   expect(calls[1].body.messages[0].role).toBe('system');
   expect(calls[1].body.messages[0].content).toContain('学习导师');
   expect(JSON.stringify(calls)).not.toContain('本地保留的案例');
+  await p.getByRole('button', { name: '返回书架', exact: true }).click();
   const snap = await archive(p);
   expect(snap.profiles[0].history[0].marks[0]).toBe('错误');
   expect(snap.books).toHaveLength(1);
@@ -181,6 +185,7 @@ test('四家 P0 仅按授权请求，失败保留旧连接，跨模型不改档�
   await expect(p.getByLabel('模型服务商')).toHaveValue(ali.id);
   await p.click('#nav-study');
   await p.getByText('会计学原理', { exact: true }).last().click();
+  await p.getByRole('button', { name: '任务', exact: true }).click();
   await p.getByText('阅读', { exact: true }).click();
   await expect(p.getByText('本地保留的案例', { exact: true })).toBeVisible();
 });

@@ -47,6 +47,7 @@ test('Android 打包路径用模拟端口导出 ICS、原件和备份并恢复',
   expect((await saved('.ics')).toString()).toContain('数据结构');
   await p.click('#nav-study');
   await p.getByText('经济数学').click();
+  await p.getByRole('button', { name: '任务', exact: true }).click();
   const raw = Buffer.from('微积分资料'.repeat(5000));
   await p
     .getByLabel('导入资料')
@@ -75,6 +76,7 @@ test('Android 打包路径用模拟端口导出 ICS、原件和备份并恢复',
   ]);
   await p.click('#nav-study');
   await p.getByText('经济数学').click();
+  await p.getByRole('button', { name: '任务', exact: true }).click();
   await p.locator('.panel').filter({ hasText: '课件.txt' }).getByText('阅读', { exact: true }).click();
   await expect(p.locator('article')).toContainText('微积分资料');
   await p.getByText('关闭', { exact: true }).click();

@@ -16,6 +16,7 @@ test('重新进入后按次授权连续教学与教材，停止无需网络', as
   await p.getByText(/已保存配置/).waitFor();
   await p.click('#nav-study');
   await p.getByText('会计学原理').click();
+  await p.getByRole('button', { name: '任务', exact: true }).click();
   await p.getByLabel('导入资料').setInputFiles({
     name: '原文.md',
     mimeType: 'text/plain',
@@ -31,7 +32,9 @@ test('重新进入后按次授权连续教学与教材，停止无需网络', as
   const ask = p.getByLabel('提问', { exact: true }),
     allow = p.getByLabel(/同意本次/),
     send = p.getByRole('button', { name: '发送', exact: true });
+  await p.getByRole('button', { name: '去聊天', exact: true }).click();
   await ask.fill('解释权益');
+  await p.getByRole('button', { name: '确认发送内容', exact: true }).click();
   await allow.check();
   await send.click();
   await p.getByRole('button', { name: '仍有疑问' }).click();
@@ -40,6 +43,7 @@ test('重新进入后按次授权连续教学与教材，停止无需网络', as
   await p.reload();
   await p.locator('.resume-card').click();
   await ask.fill('借款');
+  await p.getByRole('button', { name: '确认发送内容', exact: true }).click();
   await allow.check();
   await p.getByLabel('连续教学', { exact: true }).check();
   await expect(send).toBeDisabled();

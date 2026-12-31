@@ -40,6 +40,7 @@ test('首次使用 · 设学期、排课、考试、资料、复习、错题、�
   await expect(p.locator('.todo-title')).toHaveText('经济数学期末');
   await click(p, '去选一门课');
   await p.getByRole('button', { name: /经济数学 数学与统计/ }).click();
+  await p.getByRole('button', { name: '任务', exact: true }).click();
   await expect(p.getByLabel('依据或调整理由')).toBeHidden();
   await p
     .getByLabel('导入资料')
@@ -96,6 +97,7 @@ test('模型只返回建议，拒绝额外字段，未经确认不改目标范�
   await p.getByText(/已保存配置/).waitFor();
   await p.click('#nav-study');
   await p.getByRole('button', { name: /经济数学 数学与统计/ }).click();
+  await p.getByRole('button', { name: '任务', exact: true }).click();
   await click(p, '系统学习');
   await p.getByLabel('说说你的目标').fill('想复习求导');
   expect(requests).toEqual([]);
@@ -141,9 +143,11 @@ test('分段 SSE · 读旧消息不被拉回，取消后没有半条历史', asy
   await p.getByText(/已保存配置/).waitFor();
   await p.click('#nav-study');
   await click(p, '会计学原理');
+  await p.getByRole('button', { name: '任务', exact: true }).click();
   await click(p, '系统学习');
   await click(p, '下一步');
   await click(p, '确认，开始学习');
+  await p.getByRole('button', { name: '确认发送内容', exact: true }).click();
   await p.getByLabel(/同意本次/).check();
   await click(p, '发送');
   await p.waitForFunction(() => !!(window as any).push);
@@ -160,7 +164,7 @@ test('分段 SSE · 读旧消息不被拉回，取消后没有半条历史', asy
     () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
   );
   expect(await chat.evaluate((e) => e.scrollTop)).toBe(0);
-  await click(p, '取消请求');
+  await p.getByRole('button', { name: '取消请求', exact: true }).click();
   await expect(p.getByRole('alert')).toContainText('已取消');
   await expect(chat).not.toContainText('新片段');
   await expect(p.getByLabel('提问', { exact: true })).not.toHaveValue('');
@@ -190,6 +194,7 @@ for (const width of [320, 1280]) {
     await p.keyboard.press('Escape');
     await p.click('#nav-study');
     await p.locator('.subject-card').first().click();
+    await p.getByRole('button', { name: '任务', exact: true }).click();
     await fits('main:not([inert])');
     await click(p, '准备考试');
     await fits('dialog');

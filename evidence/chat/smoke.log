@@ -1,0 +1,6 @@
+http://127.0.0.1:4198/ ./assets/index-C_g8o74J.js 2026-12-31T07:46:14.652Z
+PASS dark { width: 390, height: 844 } { x: 19.5, y: 746.6875, width: 351, height: 72 }
+PASS light { width: 390, height: 844 } { x: 19.5, y: 746.6875, width: 351, height: 72 }
+PASS desktop { width: 1280, height: 800 } { x: 260, y: 704, width: 760, height: 72 }
+PASS answer-mock { width: 390, height: 844 } { x: 19.5, y: 746.6875, width: 351, height: 72 }
+PASS confirmed mock question, offline reopen, no page errors
