@@ -1,4 +1,4 @@
-import { sprintSchema, activity } from './lessonState';
+import { sprintSchema, activity, retelling } from './lessonState';
 import { z } from 'zod';
 import { question, bank, canonical, correct } from './questions';
 export { node } from './questions';
@@ -78,6 +78,7 @@ export function validateReply(text: string) {
 export const profile = z.strictObject({
   subject: id,
   session: id,
+  retellings: retelling.array().optional(),
   sprint: sprintSchema.optional(),
   actions: activity.array().optional(),
   untouched: str.array().default([]),

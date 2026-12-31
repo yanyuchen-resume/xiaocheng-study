@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PaperReview from './PaperReview.vue';
 import FilePicker from './FilePicker.vue';
 import { download } from './android';
 import { computed, ref, watch } from 'vue';
@@ -8,7 +9,7 @@ import { uuid } from './model';
 import PdfPage from './PdfPage.vue';
 import Modal from './Modal.vue';
 const chooser = ref<InstanceType<typeof FilePicker>>();
-defineExpose({ pick: () => chooser.value?.pick() });
+defineExpose({ locate, pick: () => chooser.value?.pick() });
 const props = defineProps<{ subject: string }>();
 const emit = defineEmits<{ cite: [text: string] }>();
 const list = computed(() => s.value.books.filter((b) => b.subject === props.subject));
@@ -141,6 +142,13 @@ async function read(b: Book) {
     status.value = '索引读取失败，请检查备份';
   }
 }
+async function locate(id: string, page: number) {
+  const b = list.value.find(
+    (x) => x.id === id && x.status === '已索引' && page >= 0 && page < x.chapters.length,
+  );
+  if (!b) return;
+  if (await update(b.id, (x) => (x.pos = page))) await read(b);
+}
 function lastRead(b: Book) {
   void opened.value;
   try {
@@ -246,6 +254,7 @@ function cite(b: Book) {
       <button class="text-btn" :disabled="busy" @click="remove(b.id)">删除</button>
     </div>
   </div>
+  <PaperReview :subject="subject" @read="locate" />
   <Modal
     v-if="current"
     reader

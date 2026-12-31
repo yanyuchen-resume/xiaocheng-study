@@ -45,3 +45,18 @@ export const activity = z.strictObject({
     .optional(),
 });
 export type Activity = z.infer<typeof activity>;
+const note = z.string().trim().min(1).max(240);
+export const retellFeedback = z.strictObject({
+  matches: note,
+  missing: note,
+  errors: note,
+  explanation: note,
+});
+export const retelling = z.strictObject({
+  node: z.string(),
+  time,
+  words: z.string().trim().min(1).max(900),
+  feedback: retellFeedback.optional(),
+  tokens: z.int().nonnegative().optional(),
+});
+export type Retelling = z.infer<typeof retelling>;

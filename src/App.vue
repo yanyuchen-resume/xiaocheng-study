@@ -405,6 +405,7 @@ async function remove() {
               :key="'tutor-' + sub.id"
               :sub="sub"
               :citation="citation"
+              @locate="(book: string, page: number) => picker?.locate(book, page)"
               @clear="citation = ''"
               @connect="guide = 'home'"
             />

@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import Retell from './Retell.vue';
+import type { Retelling } from './lessonState';
+import { summarize } from './papers';
 import SprintDesk from './SprintDesk.vue';
 import { choices, dispatch, labels, helpText } from './feedback';
 import type { Action } from './lessonState';
@@ -44,7 +47,7 @@ import { identify, price } from './providers';
 import { chat, locked, secretIn, localActive } from './gateway';
 import type { Subject } from './model';
 const props = defineProps<{ sub: Subject; citation: string }>();
-const emit = defineEmits(['clear', 'connect']);
+const emit = defineEmits(['clear', 'connect', 'locate']);
 const id = props.sub.id,
   base = fresh(id);
 const p = computed(() => s.value.profiles.find((x) => x.subject === id) || base);
@@ -216,7 +219,9 @@ async function start() {
 const requestedExercise = ref('');
 const now = ref(Date.now()),
   showSheet = ref(false);
-const signals = computed<Signal[]>(() => []);
+const signals = computed<Signal[]>(() =>
+  summarize(s.value.books, id).rows.filter((x) => x.node !== '未分类'),
+);
 const timer = setInterval(() => {
   now.value = Date.now();
 }, 5000);
@@ -231,6 +236,41 @@ watch(
   },
   { immediate: true },
 );
+const retell = ref<InstanceType<typeof Retell>>(),
+  testLink = ref<HTMLElement>();
+async function saveRetelling(value: Retelling) {
+  if (req.value || value.node !== f.value?.node) return;
+  if (
+    await update((x) => {
+      dispatch(x, 'RETELL', value.time);
+      (x.retellings ??= []).push(value);
+    })
+  )
+    retell.value?.saved();
+}
+function locationFor(source: string) {
+  const matches = s.value.books.filter(
+    (b) => b.subject === id && b.status === '已索引' && source.startsWith(b.title + ' · '),
+  );
+  if (matches.length !== 1) return;
+  const b = matches[0];
+  const page = /^(?:页|段)(\d+)\n/.exec(source.slice(b.title.length + 3));
+  if (page && Number(page[1]) >= 1 && Number(page[1]) <= b.chapters.length)
+    return { id: b.id, page: Number(page[1]) - 1 };
+}
+async function locate(source: string) {
+  const loc = locationFor(source);
+  if (!loc) return;
+  try {
+    const pages = JSON.parse(await (await file(indexKey(loc.id))).text());
+    const quote = source
+      .slice(source.indexOf('\n') + 1)
+      .split('\n\n')[0]
+      .replace(/…$/, '');
+    if (quote && pages[loc.page]?.includes(quote)) return emit('locate', loc.id, loc.page);
+  } catch {}
+  error.value = '没有找到对应原文，请在资料里核对。';
+}
 async function check(index: number, choice: number) {
   await update((x) => {
     dispatch(x, 'CHECK', Date.now(), { index, choice });
@@ -638,6 +678,9 @@ watch(
           <details v-if="a.source">
             <summary>用户提供的摘录</summary>
             {{ a.source }}
+            <button class="chip" v-if="locationFor(a.source)" @click="locate(a.source)">
+              回到教材原文
+            </button>
           </details>
         </article>
         <article v-if="req" aria-live="off">{{ response || '正在等待回复…' }}</article>
@@ -666,7 +709,15 @@ watch(
             重新开始学习
           </button>
 
-          <div class="line" v-if="canAssess">
+          <Retell
+            ref="retell"
+            v-if="f && canTeach(p)"
+            :p="p"
+            :disabled="!!req"
+            @save="saveRetelling"
+            @test="jump(testLink)"
+          />
+          <div class="line" v-if="canAssess" ref="testLink" tabindex="-1">
             <label>
               作答时间（分钟）
               <input class="input" type="number" min="1" max="180" v-model="minutes" />
@@ -933,6 +984,12 @@ watch(
             @change="update((x) => (x.memory = ($event.target as HTMLTextAreaElement).value))"
           />
         </label>
+        <details v-for="r in [...(p.retellings || [])].reverse()">
+          <summary>复述 · {{ r.node }} · 非独立成绩</summary>
+          <p>{{ r.words }}</p>
+          <p v-if="r.feedback">AI 建议，待核对 · {{ Object.values(r.feedback).join(' · ') }}</p>
+          <small v-if="r.tokens">用量 {{ r.tokens }} Token</small>
+        </details>
         <details v-for="h in [...p.history].reverse()" class="panel">
           <summary>
             {{ new Date(h.ended).toLocaleDateString() }} · {{ h.node }} · {{ h.marks[0] }}

@@ -53,3 +53,70 @@ test('只剩 8 分钟进入收尾，不自动创建计划或继续诊断', async
   await click(p, '停止学习');
   await expect(p.getByText('考前一页纸')).toHaveCount(0);
 });
+test('校正试卷与重复导入，回跳原始题目', async ({ page: p }) => {
+  await enter(p);
+  for (const file of ['考卷.txt', '重复.md']) {
+    await p
+      .getByLabel('导入资料')
+      .setInputFiles({
+        name: file,
+        mimeType: 'text/plain',
+        buffer: Buffer.from('1. 计算总资产（4分）\n2. 所有者权益简答（6分）'),
+      });
+    if (file.endsWith('txt')) await p.getByText(/往年试卷分析/).click();
+    await p.getByRole('button', { name: file + ' · 分析试卷' }).click();
+    if (file.endsWith('txt')) {
+      await p.getByText(/第 1 道 ·/).click();
+      await p
+        .getByLabel(/分值（不确定/)
+        .first()
+        .fill('2');
+    }
+    await click(p, '保存并重新统计');
+  }
+  await expect(p.getByText(/已知总分 8/)).toBeVisible();
+  await expect(p.getByText(/重复未计入/)).toBeVisible();
+  await p.getByText(/考卷.txt · 核对/).click();
+  await p.getByText(/第 1 道 ·/).click();
+  await p
+    .getByText(/打开原文/)
+    .first()
+    .click();
+  await expect(p.getByRole('dialog')).toContainText('计算总资产');
+});
+test('模拟模型复述拒绝授级，用户明确同意才传输', async ({ page: p }) => {
+  await enter(p);
+  const requests: string[] = [];
+  await p.route('https://retell.test/**', async (r) => {
+    requests.push(r.request().postData() || '');
+    const content = JSON.stringify({
+      matches: '等式',
+      missing: '借款',
+      errors: '误作利润',
+      explanation: '借款需要偿还',
+      ...(requests.length === 1 ? { level: 'L5' } : {}),
+    });
+    await r.fulfill({ json: { choices: [{ message: { content } }] } });
+  });
+  await p.click('#nav-settings');
+  await click(p, '连接 AI 模型');
+  await p.getByLabel('模型服务商').selectOption('custom');
+  await p.getByLabel(/API 基址/).fill('https://retell.test/v1');
+  await p.getByLabel('模型名').fill('mock');
+  await click(p, '保存配置');
+  await p.getByText(/已保存配置/).waitFor();
+  await p.click('#nav-study');
+  await p.getByRole('button', { name: '会计学原理 专业核心' }).click();
+  await click(p, '刷题练习');
+  await click(p, '确认，开始学习');
+  await click(p, '用自己的话讲一遍');
+  await p.getByLabel('我的复述').fill('借款增加利润');
+  expect(requests.length).toBe(0);
+  await click(p, '同意发送，帮我找遗漏');
+  await expect(p.getByRole('alert')).toContainText('没有采用');
+  await click(p, '同意发送，帮我找遗漏');
+  await expect(p.getByRole('dialog')).toContainText('借款需要偿还');
+  expect(requests[0]).not.toMatch(/8000|政治经济学/);
+  await click(p, '去看独立测试');
+  await expect(p.locator('.desk')).toContainText('还没有足够的记录');
+});

@@ -1,3 +1,4 @@
+import { analysis } from './papers';
 import { z } from 'zod';
 import worker from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 const n = z.int().nonnegative(),
@@ -10,6 +11,7 @@ export const book = z.strictObject({
   size: n,
   status: z.enum(['已存储', '无法解析', '未识别文字', '已解析', '已索引']),
   pos: n,
+  analysis: analysis.optional(),
   chapters: z.string().array(),
   notes: z.strictObject({ id, page: n, quote: z.string(), text: z.string() }).array(),
 });
